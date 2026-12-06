@@ -878,3 +878,7 @@ Pose-region evaluator আগে শুধু video filename-এ CSV row লি�
 ### M148: vd-1 review gallery-র দৃশ্যমানতা যাচাই
 
 আগে user জানান annotation window দেখেননি। বর্তমান Windows app state-এ Chrome-এ PDF tab ছিল এবং কোনো gallery tab ছিল না; `data/previews/vd-1_review_gallery/index.html`, `vd-1.mp4`, ও ১২-frame shortlist local-এ আছে, verified annotation file নেই। Chrome-এর আলাদা tab-এ local gallery খোলা হয়েছে। দৃশ্যমান page title `VantaSight Offline Frame Review`; screenshot frame ও save/review নির্দেশনা দেখা গেছে। Page স্পষ্টভাবে `No label saved for this frame yet` দেখায়—তাই কোনো label লেখা বা ground-truth তৈরি হয়নি। User-এর কাজ: ১২টি frame একে একে খুলে দৃশ্যমান in-world opponent থাকলে box আঁকা, `Y`/`N`/`U` বেছে save করা; stream inset, teammate, weapon, HUD/replay silhouette-কে enemy label না করা। সব frame save হলে JSONL download করে importer চালাতে হবে।
+
+### M149: review controls সামনে এনে প্রস্তুত রাখা
+
+Chrome-এর active tab এখন `VantaSight Offline Review — vd-1.mp4`; page-এ source SHA-256 ও 2560×1440 resolution দেখা যাচ্ছে। প্রথম shortlist sample frame 540 (4.500 seconds) দেখানো আছে। `Opponent visible (Y)`, `No opponent (N)`, `Uncertain (U)`, `Save frame (Enter)`, `Download reviewed JSONL` controls দৃশ্যমান; progress `0/12 frames saved` এবং export status `No reviewed labels to export yet`। কোনো button/control চালানো হয়নি এবং label তৈরি হয়নি। পরবর্তী human step হলো প্রতিটি frame চোখে দেখে নিজে label/save করা; তারপর downloaded JSONL importer-এ দেওয়া।
