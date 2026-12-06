@@ -16,7 +16,7 @@ from vantasight.analytics import (
     validated_opponent_boxes,
 )
 from vantasight.cli import _load_excluded_regions
-from vantasight.input import VideoReader, verify_frame_fingerprint
+from vantasight.input import VideoReader, file_sha256, verify_frame_fingerprint
 from vantasight.vision import TorchvisionPersonDetector
 
 
@@ -92,6 +92,7 @@ def main() -> int:
         with VideoReader(video) as reader:
             if reader.info is None:
                 raise RuntimeError("Could not read video metadata")
+            source_sha256 = file_sha256(video)
             for record in records:
                 frame_index = record["frame_index"]
                 frame = reader.read_frame(frame_index)
@@ -109,6 +110,7 @@ def main() -> int:
                 rows.append(
                     {
                         "video": video.name,
+                        "source_sha256": source_sha256,
                         "frame_index": frame_index,
                         "timestamp_seconds": f"{frame.timestamp_seconds:.6f}",
                         "label": record["status"],
@@ -128,7 +130,7 @@ def main() -> int:
 
         output.parent.mkdir(parents=True, exist_ok=True)
         fieldnames = [
-            "video", "frame_index", "timestamp_seconds", "label", "ground_truth_boxes",
+            "video", "source_sha256", "frame_index", "timestamp_seconds", "label", "ground_truth_boxes",
             "label_provenance",
             "predicted_boxes", "true_positives", "false_positives", "false_negatives",
             "confidence_threshold", "iou_threshold",

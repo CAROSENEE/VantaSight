@@ -21,6 +21,7 @@ class DetectorEvaluationSummary:
     f1: float | None
     label_provenance: str
     unreviewed_frames: int
+    source_fingerprint_status: str
 
 
 @dataclass(frozen=True)
@@ -82,7 +83,9 @@ class AveragePrecisionPoint:
     source_sha256: str | None = None
 
 
-def load_detector_evaluation(path: Path, video_name: str) -> DetectorEvaluationSummary | None:
+def load_detector_evaluation(
+    path: Path, video_name: str, expected_source_sha256: str | None = None
+) -> DetectorEvaluationSummary | None:
     """Aggregate per-frame TP/FP/FN for one source video from its evaluator CSV."""
 
     if not path.is_file():
@@ -91,6 +94,7 @@ def load_detector_evaluation(path: Path, video_name: str) -> DetectorEvaluationS
     frames = 0
     provenances: set[str] = set()
     unreviewed_frames = 0
+    source_fingerprints: set[str] = set()
     with path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         required = {"video", "true_positives", "false_positives", "false_negatives"}
@@ -112,10 +116,21 @@ def load_detector_evaluation(path: Path, video_name: str) -> DetectorEvaluationS
                 provenances.add(provenance)
                 if provenance == "unreviewed_exploratory":
                     unreviewed_frames += 1
+            if reader.fieldnames and "source_sha256" in reader.fieldnames:
+                source_sha256 = (row.get("source_sha256") or "").strip()
+                if re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None:
+                    raise ValueError(f"Invalid detector source fingerprint in {path}: {source_sha256!r}")
+                if expected_source_sha256 is not None and source_sha256 != expected_source_sha256:
+                    raise ValueError(
+                        f"Detector evaluation source fingerprint does not match the tracking report: {path}"
+                    )
+                source_fingerprints.add(source_sha256)
             totals = [total + value for total, value in zip(totals, counts)]
             frames += 1
     if not frames:
         return None
+    if len(source_fingerprints) > 1:
+        raise ValueError(f"Detector evaluation contains mixed source fingerprints: {path}")
     counts = DetectionCounts(*totals)
     metrics = calculate_metrics(counts)
     provenance = (
@@ -125,8 +140,16 @@ def load_detector_evaluation(path: Path, video_name: str) -> DetectorEvaluationS
         if provenances
         else "provenance_unavailable"
     )
+    source_fingerprint_status = (
+        "matched"
+        if source_fingerprints and expected_source_sha256 is not None
+        else "recorded_unmatched"
+        if source_fingerprints
+        else "unavailable"
+    )
     return DetectorEvaluationSummary(
-        frames, counts, metrics.precision, metrics.recall, metrics.f1, provenance, unreviewed_frames
+        frames, counts, metrics.precision, metrics.recall, metrics.f1, provenance,
+        unreviewed_frames, source_fingerprint_status,
     )
 
 

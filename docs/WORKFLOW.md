@@ -850,3 +850,7 @@ Gallery-র ১২টি source-frame fingerprint মেলানো frame দ�
 ### M141: dashboard detector summary-তে annotation provenance
 
 Audit-এ দেখা গেছে detector CSV-তে `label_provenance` থাকলেও dashboard summary loader সেটি পড়ত না; ফলে unreviewed assistant draft evaluation-ও “Manual-label detector evaluation” নামে দেখাতে পারত। Loader এখন per-frame provenance validate করে এবং manual, unreviewed exploratory, mixed, বা legacy provenance-unavailable অবস্থা summary-তে রাখে। Dashboard শিরোনাম সেই অবস্থার সঙ্গে মেলে; পুরোনো CSV-তে provenance field না থাকলে ফল “not verified” বলে. `py_compile` দিয়ে touched Python modules compile-verify করা হয়েছে, `git diff --check` পরিষ্কার; desktop UI runtime check ও test suite চালানো হয়নি. M140 assistant draft data local-only-ই আছে.
+
+### M142: detector evaluation-কে source video fingerprint-এ বাঁধা
+
+Detector evaluation CSV আগে শুধু `video` filename দিয়ে dashboard report-এর সঙ্গে মেলানো হতো; একই filename-এ video বদলালে পুরোনো metric ভুল source-এর পাশে দেখা যেতে পারত। Evaluator এখন প্রতিটি row-তে source video-র SHA-256 লেখে। Dashboard tracking report-এর fingerprint থাকলে evaluation CSV-র fingerprint-এর সঙ্গে exact match বাধ্যতামূলক; mismatch হলে report load থামে, mixed fingerprint-ও reject হয়। Legacy CSV-তে hash না থাকলে সেটি খোলা যায়, তবে summary স্পষ্ট করে source match unverified. Annotation provenance-এর warning-ও আলাদা থাকে। `.venv`-এ সংশ্লিষ্ট Python modules-এর `py_compile` এবং `git diff --check` চালানো হয়েছে; inference পুনরায় চালানো, dashboard UI runtime, ও test suite চালানো হয়নি।

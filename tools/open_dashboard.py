@@ -34,7 +34,10 @@ def main(argv: list[str] | None = None) -> int:
     source_group = parser.add_mutually_exclusive_group()
     source_group.add_argument("--video", type=Path, help="Source video; defaults to data/input/videos/<report source>")
     source_group.add_argument("--image", type=Path, help="Source screenshot; defaults to data/input/screenshots/<report source>")
-    parser.add_argument("--detector-evaluation", type=Path, help="Optional manual-label detector CSV")
+    parser.add_argument(
+        "--detector-evaluation", type=Path,
+        help="Optional detector evaluation CSV; label provenance and source fingerprint are displayed",
+    )
     parser.add_argument("--pose-evaluation", type=Path, help="Optional manual-point pose CSV")
     parser.add_argument("--threshold-sweep", type=Path, help="Optional confidence-threshold sweep CSV")
     parser.add_argument("--iou-ap", type=Path, help="Optional average precision report across IoU thresholds")
@@ -68,7 +71,10 @@ def main(argv: list[str] | None = None) -> int:
         if not frames:
             raise ValueError("This report has no sampled frames to display")
         detector_evaluation = (
-            load_detector_evaluation(args.detector_evaluation.expanduser(), report["source"]["file_name"])
+            load_detector_evaluation(
+                args.detector_evaluation.expanduser(), report["source"]["file_name"],
+                report["source"].get("source_sha256"),
+            )
             if args.detector_evaluation
             else None
         )
@@ -215,8 +221,14 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             evaluation_title = "Detector evaluation (label provenance unavailable; not verified)"
+        if metric_text.source_fingerprint_status == "matched":
+            source_note = "source fingerprint matched"
+        elif metric_text.source_fingerprint_status == "recorded_unmatched":
+            source_note = "source hash recorded but report hash unavailable"
+        else:
+            source_note = "source fingerprint unavailable; source match unverified"
         detector_text = (
-            f"{evaluation_title} ({metric_text.scored_frames} frames): "
+            f"{evaluation_title} [{source_note}] ({metric_text.scored_frames} frames): "
             f"TP={metric_text.counts.true_positives} FP={metric_text.counts.false_positives} "
             f"FN={metric_text.counts.false_negatives}"
         )
