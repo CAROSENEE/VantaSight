@@ -32,6 +32,7 @@ class PoseRegionSummary:
     coverage: float
     median_error_pixels: float | None
     median_error_normalized: float | None
+    source_fingerprint_status: str
 
 
 @dataclass(frozen=True)
@@ -153,12 +154,15 @@ def load_detector_evaluation(
     )
 
 
-def load_pose_evaluation(path: Path, video_name: str) -> list[PoseRegionSummary] | None:
+def load_pose_evaluation(
+    path: Path, video_name: str, expected_source_sha256: str | None = None
+) -> list[PoseRegionSummary] | None:
     """Aggregate per-point coverage and median localization error by region."""
 
     if not path.is_file():
         return None
     values: dict[str, list[tuple[float | None, float | None]]] = {}
+    source_fingerprints: set[str] = set()
     with path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         required = {"video", "region", "error_pixels"}
@@ -167,6 +171,13 @@ def load_pose_evaluation(path: Path, video_name: str) -> list[PoseRegionSummary]
         for row in reader:
             if row.get("video") != video_name:
                 continue
+            if reader.fieldnames and "source_sha256" in reader.fieldnames:
+                source_sha256 = (row.get("source_sha256") or "").strip()
+                if re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None:
+                    raise ValueError(f"Invalid pose source fingerprint in {path}: {source_sha256!r}")
+                if expected_source_sha256 is not None and source_sha256 != expected_source_sha256:
+                    raise ValueError(f"Pose evaluation source fingerprint does not match the tracking report: {path}")
+                source_fingerprints.add(source_sha256)
             name = row.get("region", "")
             if not name:
                 raise ValueError(f"Empty region name in {path}")
@@ -191,6 +202,12 @@ def load_pose_evaluation(path: Path, video_name: str) -> list[PoseRegionSummary]
             values.setdefault(name, []).append((error, normalized))
     if not values:
         return None
+    if len(source_fingerprints) > 1:
+        raise ValueError(f"Pose evaluation contains mixed source fingerprints: {path}")
+    source_fingerprint_status = (
+        "matched" if source_fingerprints and expected_source_sha256 is not None
+        else "recorded_unmatched" if source_fingerprints else "unavailable"
+    )
     summaries: list[PoseRegionSummary] = []
     for name, rows in sorted(values.items()):
         estimated = [row[0] for row in rows if row[0] is not None]
@@ -203,6 +220,7 @@ def load_pose_evaluation(path: Path, video_name: str) -> list[PoseRegionSummary]
                 coverage=len(estimated) / len(rows),
                 median_error_pixels=statistics.median(estimated) if estimated else None,
                 median_error_normalized=statistics.median(normalized) if normalized else None,
+                source_fingerprint_status=source_fingerprint_status,
             )
         )
     return summaries

@@ -79,7 +79,10 @@ def main(argv: list[str] | None = None) -> int:
             else None
         )
         pose_evaluation = (
-            load_pose_evaluation(args.pose_evaluation.expanduser(), report["source"]["file_name"])
+            load_pose_evaluation(
+                args.pose_evaluation.expanduser(), report["source"]["file_name"],
+                report["source"].get("source_sha256"),
+            )
             if args.pose_evaluation
             else None
         )
@@ -245,7 +248,11 @@ def main(argv: list[str] | None = None) -> int:
         detector_text = "Detector evaluation: not available for this source (manual labels required)."
     ttk.Label(header, text=detector_text, wraplength=1150).pack(anchor="w", pady=(4, 0))
     if pose_evaluation:
-        pose_text = "Pose-region localization: " + " | ".join(
+        fingerprint_note = (
+            "source fingerprint matched" if pose_evaluation[0].source_fingerprint_status == "matched"
+            else "source match unverified"
+        )
+        pose_text = f"Pose-region localization [{fingerprint_note}]: " + " | ".join(
             f"{item.region_name} {item.estimated_points}/{item.annotated_points} coverage "
             f"({item.coverage:.2f}), median {item.median_error_pixels:.1f}px / "
             f"{item.median_error_normalized:.5f} normalized"

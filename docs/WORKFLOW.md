@@ -866,3 +866,7 @@ M141–M143-এ annotation provenance dashboard-এ দেখানো ও detec
 ### M145: README-তে dashboard provenance ও fingerprint আচরণ
 
 README-র dashboard বর্ণনায় আগে source-fingerprint verification শুধু analysis report, AP, ও confidence-sweep-এর জন্য উল্লেখ ছিল; নতুন detector-evaluation CSV এবং তার provenance message নথিভুক্ত ছিল না। এখন detector-evaluation CSV-র source hash tracking report-এর সঙ্গে মেলার নিয়ম, legacy hash-less file-এ source match unverified দেখানো, এবং exploratory/mixed label provenance manual ground truth হিসেবে না দেখানোর আচরণ যোগ হয়েছে। এটি documentation-only update; `git diff --check` চালানো হয়েছে, code বা runtime বদলানো হয়নি।
+
+### M146: Pose-region evaluation source fingerprint
+
+Pose-region evaluator আগে শুধু video filename-এ CSV row লিখত। একই নামের অন্য ভিডিও dashboard-এ দিলে পুরোনো pose metrics ভুল source-এর সঙ্গে দেখাতে পারত। এখন evaluator source video-র SHA-256 প্রতিটি row-তে লেখে এবং inference শুরুর ও শেষে hash মিলিয়ে দেখে; চলাকালে video বদলালে CSV তৈরি করে না। Dashboard pose CSV-র hash tracking report-এর hash-এর সঙ্গে মিলায়; mismatch বা এক CSV-তে একাধিক hash থাকলে report খোলে না। Hash-বিহীন পুরোনো CSV-ও খোলা যায়, তবে dashboard-এ source match unverified দেখায়। সংশ্লিষ্ট তিনটি Python file `.venv`-এর `py_compile`-এ pass করেছে, `git diff --check` পরিষ্কার। Test suite, model inference, বা dashboard UI runtime চালানো হয়নি।

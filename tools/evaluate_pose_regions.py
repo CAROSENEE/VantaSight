@@ -14,7 +14,7 @@ from vantasight.analytics import (
     summarize_region_localizations,
 )
 from vantasight.cli import _load_excluded_regions
-from vantasight.input import VideoReader, verify_frame_fingerprint
+from vantasight.input import VideoReader, file_sha256, verify_frame_fingerprint
 from vantasight.vision.body_region_estimator import TorchvisionBodyRegionEstimator
 
 _REGIONS = {"head", "chest", "lower_torso", "legs"}
@@ -117,6 +117,7 @@ def main() -> int:
 
     video = args.video.expanduser()
     try:
+        source_sha256 = file_sha256(video)
         records = _load_region_annotations(
             args.annotations.expanduser(), video.name, allow_unreviewed=args.allow_unreviewed_labels
         )
@@ -165,6 +166,7 @@ def main() -> int:
                         rows.append(
                             {
                                 "video": video.name,
+                                "source_sha256": source_sha256,
                                 "frame_index": record["frame_index"],
                                 "timestamp_seconds": f"{frame.timestamp_seconds:.6f}",
                                 "opponent_box_index": box_index,
@@ -185,10 +187,13 @@ def main() -> int:
                             }
                         )
 
+        if file_sha256(video) != source_sha256:
+            raise ValueError("Source video changed during pose evaluation; no CSV was written")
+
         output = args.output.expanduser()
         output.parent.mkdir(parents=True, exist_ok=True)
         fields = [
-            "video", "frame_index", "timestamp_seconds", "opponent_box_index", "region", "pose_matched",
+            "video", "source_sha256", "frame_index", "timestamp_seconds", "opponent_box_index", "region", "pose_matched",
             "label_provenance",
             "ground_truth_x", "ground_truth_y", "estimate_x", "estimate_y", "error_pixels", "error_normalized",
             "pose_iou_threshold", "keypoint_score_threshold",
