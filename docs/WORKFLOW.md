@@ -882,3 +882,7 @@ Pose-region evaluator আগে শুধু video filename-এ CSV row লি�
 ### M149: review controls সামনে এনে প্রস্তুত রাখা
 
 Chrome-এর active tab এখন `VantaSight Offline Review — vd-1.mp4`; page-এ source SHA-256 ও 2560×1440 resolution দেখা যাচ্ছে। প্রথম shortlist sample frame 540 (4.500 seconds) দেখানো আছে। `Opponent visible (Y)`, `No opponent (N)`, `Uncertain (U)`, `Save frame (Enter)`, `Download reviewed JSONL` controls দৃশ্যমান; progress `0/12 frames saved` এবং export status `No reviewed labels to export yet`। কোনো button/control চালানো হয়নি এবং label তৈরি হয়নি। পরবর্তী human step হলো প্রতিটি frame চোখে দেখে নিজে label/save করা; তারপর downloaded JSONL importer-এ দেওয়া।
+
+### M150: review gallery-তে ভুল box চেনার reminder
+
+Manual review UI-তে আঁকা সবুজ rectangle-এর পাশে আগে `Opponent N` লেখা থাকত; এতে এগুলো model detection বলে ভুল বোঝা সম্ভব। এখন সেগুলো `Manual box N` নামে দেখায় এবং main controls-এর ঠিক নিচে স্থায়ী checklist-এ স্পষ্ট করে যে minimap, kill feed, HUD/crosshair, streamer inset, hands/weapons, smoke/effect opponent নয়। `N`/`U` দেওয়ার আগে boxes পরিষ্কার করার কথাও একই জায়গায় আছে। vd-1-এর ১২টি review frame থেকে ignored local gallery HTML regenerate হয়েছে। দুইটি gallery Python helper `py_compile`-এ pass, generated HTML-এ reminder text আছে, `git diff --check` পরিষ্কার। Browser screenshot-এ নতুন reminder দেখানো runtime-এ নিশ্চিত হয়নি; `vd-1` এখনও 0/12, কোনো label তৈরি করা হয়নি।
