@@ -862,3 +862,7 @@ M142-এ CSV-তে source hash যোগ হলেও evaluator hash করত 
 ### M144: LinkedIn post draft-এ evaluation integrity update
 
 M141–M143-এ annotation provenance dashboard-এ দেখানো ও detector evaluation-কে source-video fingerprint-এ বাঁধার code যোগ হয়েছে। আগের LinkedIn draft-এ sampling/settings limitation-এর কথা থাকলেও এই safeguards উল্লেখ ছিল না; draft-এর feature bullet-এ provenance visibility ও exact source binding-এর বর্ণনা যোগ করেছি। Video labels এখনও user-reviewed নয় বলে draft-এ accuracy/tracking claim যোগ করিনি। `git diff --check` পরিষ্কার; post publish হয়নি।
+
+### M145: README-তে dashboard provenance ও fingerprint আচরণ
+
+README-র dashboard বর্ণনায় আগে source-fingerprint verification শুধু analysis report, AP, ও confidence-sweep-এর জন্য উল্লেখ ছিল; নতুন detector-evaluation CSV এবং তার provenance message নথিভুক্ত ছিল না। এখন detector-evaluation CSV-র source hash tracking report-এর সঙ্গে মেলার নিয়ম, legacy hash-less file-এ source match unverified দেখানো, এবং exploratory/mixed label provenance manual ground truth হিসেবে না দেখানোর আচরণ যোগ হয়েছে। এটি documentation-only update; `git diff --check` চালানো হয়েছে, code বা runtime বদলানো হয়নি।
