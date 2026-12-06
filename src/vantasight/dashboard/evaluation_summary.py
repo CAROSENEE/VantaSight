@@ -19,6 +19,8 @@ class DetectorEvaluationSummary:
     precision: float | None
     recall: float | None
     f1: float | None
+    label_provenance: str
+    unreviewed_frames: int
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,8 @@ def load_detector_evaluation(path: Path, video_name: str) -> DetectorEvaluationS
         return None
     totals = [0, 0, 0]
     frames = 0
+    provenances: set[str] = set()
+    unreviewed_frames = 0
     with path.open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         required = {"video", "true_positives", "false_positives", "false_negatives"}
@@ -101,13 +105,29 @@ def load_detector_evaluation(path: Path, video_name: str) -> DetectorEvaluationS
                 raise ValueError(f"Invalid detector counts in {path}") from exc
             if any(value < 0 for value in counts):
                 raise ValueError(f"Negative detector counts in {path}")
+            if reader.fieldnames and "label_provenance" in reader.fieldnames:
+                provenance = (row.get("label_provenance") or "").strip()
+                if provenance not in {"manually_reviewed", "unreviewed_exploratory"}:
+                    raise ValueError(f"Invalid detector label provenance in {path}: {provenance!r}")
+                provenances.add(provenance)
+                if provenance == "unreviewed_exploratory":
+                    unreviewed_frames += 1
             totals = [total + value for total, value in zip(totals, counts)]
             frames += 1
     if not frames:
         return None
     counts = DetectionCounts(*totals)
     metrics = calculate_metrics(counts)
-    return DetectorEvaluationSummary(frames, counts, metrics.precision, metrics.recall, metrics.f1)
+    provenance = (
+        next(iter(provenances))
+        if len(provenances) == 1
+        else "mixed"
+        if provenances
+        else "provenance_unavailable"
+    )
+    return DetectorEvaluationSummary(
+        frames, counts, metrics.precision, metrics.recall, metrics.f1, provenance, unreviewed_frames
+    )
 
 
 def load_pose_evaluation(path: Path, video_name: str) -> list[PoseRegionSummary] | None:

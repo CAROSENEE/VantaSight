@@ -202,8 +202,21 @@ def main(argv: list[str] | None = None) -> int:
     ).pack(anchor="w", pady=(4, 0))
     if detector_evaluation:
         metric_text = detector_evaluation
+        if metric_text.label_provenance == "manually_reviewed":
+            evaluation_title = "Manual-label detector evaluation"
+        elif metric_text.label_provenance == "unreviewed_exploratory":
+            evaluation_title = (
+                f"Exploratory detector evaluation ({metric_text.unreviewed_frames} unreviewed frames)"
+            )
+        elif metric_text.label_provenance == "mixed":
+            evaluation_title = (
+                f"Detector evaluation (mixed label provenance; {metric_text.unreviewed_frames} "
+                f"unreviewed of {metric_text.scored_frames} frames)"
+            )
+        else:
+            evaluation_title = "Detector evaluation (label provenance unavailable; not verified)"
         detector_text = (
-            f"Manual-label detector evaluation ({metric_text.scored_frames} frames): "
+            f"{evaluation_title} ({metric_text.scored_frames} frames): "
             f"TP={metric_text.counts.true_positives} FP={metric_text.counts.false_positives} "
             f"FN={metric_text.counts.false_negatives}"
         )
