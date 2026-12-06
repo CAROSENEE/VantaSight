@@ -11,6 +11,7 @@ I’m building **VantaSight**, an offline research prototype for analyzing recor
 - Run a baseline person detector and short-term tracker on recorded footage.
 - Review gameplay screenshots with source-image checks and compare model results with labels.
 - Keep evaluation reports and the analysis dashboard explicit about their sampling settings and limitations.
+- Carry annotation provenance into dashboard summaries and bind detector evaluations to the exact source-video fingerprint, so exploratory labels are not presented as verified and a report is not silently matched to a different clip.
 
 The current evidence is deliberately modest: a two-screenshot presence pilot is useful for exploring the workflow, but it is far too small to establish gameplay accuracy. Video-level labels are still pending, so I’m not claiming enemy-identification accuracy, reliable tracking, or aim-performance results.
 

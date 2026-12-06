@@ -858,3 +858,7 @@ Detector evaluation CSV আগে শুধু `video` filename দিয়ে das
 ### M143: detector evaluation চলাকালে source video স্থির থাকা যাচাই
 
 M142-এ CSV-তে source hash যোগ হলেও evaluator hash করত inference শুরুর ঠিক আগে; দীর্ঘ run চলাকালে source file বদলালে decode করা bytes আর report-এ লেখা fingerprint আলাদা হতে পারত। এখন run শুরুর আগে hash নেওয়া হয়, inference শেষ হলে আবার hash করা হয়, এবং দুইটি না মিললে CSV লেখা বন্ধ হয়। এতে evaluator report শুধু run-এর শুরু ও শেষে একই থাকা source file-এর জন্য তৈরি হবে। `py_compile` ও `git diff --check` pass করেছে; file-mutation scenario, inference, test suite বা dashboard UI runtime চালানো হয়নি।
+
+### M144: LinkedIn post draft-এ evaluation integrity update
+
+M141–M143-এ annotation provenance dashboard-এ দেখানো ও detector evaluation-কে source-video fingerprint-এ বাঁধার code যোগ হয়েছে। আগের LinkedIn draft-এ sampling/settings limitation-এর কথা থাকলেও এই safeguards উল্লেখ ছিল না; draft-এর feature bullet-এ provenance visibility ও exact source binding-এর বর্ণনা যোগ করেছি। Video labels এখনও user-reviewed নয় বলে draft-এ accuracy/tracking claim যোগ করিনি। `git diff --check` পরিষ্কার; post publish হয়নি।
