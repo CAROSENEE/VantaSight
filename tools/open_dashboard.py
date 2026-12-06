@@ -22,6 +22,7 @@ from vantasight.dashboard.evaluation_summary import (
     load_detector_evaluation,
     load_iou_average_precision,
     load_pose_evaluation,
+    load_screenshot_presence_evaluation,
     load_threshold_sweep,
 )
 from vantasight.input import file_sha256
@@ -39,6 +40,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional detector evaluation CSV; label provenance and source fingerprint are displayed",
     )
     parser.add_argument("--pose-evaluation", type=Path, help="Optional manual-point pose CSV")
+    parser.add_argument(
+        "--screenshot-evaluation", type=Path,
+        help="Optional user-labeled screenshot candidate-presence pilot CSV",
+    )
     parser.add_argument("--threshold-sweep", type=Path, help="Optional confidence-threshold sweep CSV")
     parser.add_argument("--iou-ap", type=Path, help="Optional average precision report across IoU thresholds")
     args = parser.parse_args(argv)
@@ -51,6 +56,10 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("This is a screenshot report; pass its source with --image")
         if source_is_image and (args.threshold_sweep or args.iou_ap):
             raise ValueError("Confidence and IoU AP evaluations require a video report")
+        if source_is_image and (args.detector_evaluation or args.pose_evaluation):
+            raise ValueError("Detector-box and pose-point evaluations require a video report")
+        if not source_is_image and args.screenshot_evaluation:
+            raise ValueError("Screenshot presence evaluation requires an image report")
         if not source_is_image and args.image:
             raise ValueError("This is a video report; pass its source with --video")
         default_root = Path("data/input/screenshots" if source_is_image else "data/input/videos")
@@ -59,14 +68,14 @@ def main(argv: list[str] | None = None) -> int:
         source_path = source_path.expanduser()
         if not source_path.is_file():
             raise ValueError(f"Source media does not exist: {source_path}; pass it with --image or --video")
-        expected_source_sha256 = report["source"].get("source_sha256")
-        if expected_source_sha256 is not None:
-            actual_source_sha256 = file_sha256(source_path)
-            if actual_source_sha256 != expected_source_sha256:
-                raise ValueError(
-                    f"Source media fingerprint mismatch for {source_path}. "
-                    "This report was generated from different file contents."
-                )
+        report_source_sha256 = report["source"].get("source_sha256")
+        actual_source_sha256 = file_sha256(source_path)
+        if report_source_sha256 is not None and actual_source_sha256 != report_source_sha256:
+            raise ValueError(
+                f"Source media fingerprint mismatch for {source_path}. "
+                "This report was generated from different file contents."
+            )
+        expected_source_sha256 = report_source_sha256 or actual_source_sha256
         frames = report["frames"]
         if not frames:
             raise ValueError("This report has no sampled frames to display")
@@ -84,6 +93,15 @@ def main(argv: list[str] | None = None) -> int:
                 report["source"].get("source_sha256"),
             )
             if args.pose_evaluation
+            else None
+        )
+        screenshot_evaluation = (
+            load_screenshot_presence_evaluation(
+                args.screenshot_evaluation.expanduser(),
+                Path(report["source"]["file_name"]).stem,
+                report["source"].get("source_sha256"),
+            )
+            if args.screenshot_evaluation
             else None
         )
         threshold_sweep = (
@@ -263,6 +281,32 @@ def main(argv: list[str] | None = None) -> int:
     else:
         pose_text = "Pose-region evaluation: not available (manual region points required)."
     ttk.Label(header, text=pose_text, wraplength=1150).pack(anchor="w", pady=(4, 0))
+    if screenshot_evaluation:
+        first = screenshot_evaluation[0]
+        source_note = (
+            "selected source fingerprint matched"
+            if first.selected_source_fingerprint_status == "matched"
+            else "selected source match unverified (legacy report has no hash)"
+        )
+        def format_rate(value: float | None) -> str:
+            return "n/a" if value is None else f"{value:.2f}"
+
+        screenshot_text = (
+            f"Exploratory screenshot candidate-presence pilot ({first.image_count} manually labeled images; "
+            f"{source_note}; not enemy identity or gameplay accuracy): "
+            + " | ".join(
+                f"conf {item.confidence_threshold:.2f}: TP={item.counts.true_positives} "
+                f"FP={item.counts.false_positives} TN={item.counts.true_negatives} "
+                f"FN={item.counts.false_negatives} "
+                f"P/R/F1={format_rate(item.precision)}/{format_rate(item.recall)}/{format_rate(item.f1)}"
+                for item in screenshot_evaluation
+            )
+        )
+    elif source_is_image:
+        screenshot_text = "Screenshot presence pilot: not loaded (pass --screenshot-evaluation for a screenshot report)."
+    else:
+        screenshot_text = "Screenshot presence pilot: available with screenshot reports only."
+    ttk.Label(header, text=screenshot_text, wraplength=1150).pack(anchor="w", pady=(4, 0))
     if iou_ap:
         first = iou_ap[0]
         ap_values = " | ".join(

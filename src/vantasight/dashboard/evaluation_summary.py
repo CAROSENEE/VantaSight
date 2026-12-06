@@ -9,7 +9,12 @@ from pathlib import Path
 import re
 import statistics
 
-from vantasight.analytics import DetectionCounts, calculate_metrics
+from vantasight.analytics import (
+    DetectionCounts,
+    PresenceCounts,
+    calculate_metrics,
+    calculate_presence_metrics,
+)
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,19 @@ class PoseRegionSummary:
     median_error_pixels: float | None
     median_error_normalized: float | None
     source_fingerprint_status: str
+
+
+@dataclass(frozen=True)
+class ScreenshotPresenceSummary:
+    confidence_threshold: float
+    image_count: int
+    counts: PresenceCounts
+    accuracy: float | None
+    precision: float | None
+    recall: float | None
+    specificity: float | None
+    f1: float | None
+    selected_source_fingerprint_status: str
 
 
 @dataclass(frozen=True)
@@ -223,6 +241,111 @@ def load_pose_evaluation(
                 source_fingerprint_status=source_fingerprint_status,
             )
         )
+    return summaries
+
+
+def load_screenshot_presence_evaluation(
+    path: Path, asset_id: str, expected_source_sha256: str | None = None
+) -> list[ScreenshotPresenceSummary] | None:
+    """Aggregate user-labeled screenshot candidate-presence rows by confidence threshold."""
+
+    if not path.is_file():
+        return None
+    thresholds: dict[float, dict[str, object]] = {}
+    source_hashes: dict[str, str] = {}
+    labels_by_asset: dict[str, bool] = {}
+    candidates_by_asset: dict[str, dict[float, int]] = {}
+    inference_contexts: set[tuple[str, int, bool]] = set()
+    with path.open("r", encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        required = {
+            "asset_id", "source_sha256", "ground_truth_enemy_visible",
+            "predicted_person_candidate_present", "candidate_count", "confidence_threshold",
+            "device", "max_side", "preserve_source_resolution",
+        }
+        if reader.fieldnames is None or not required.issubset(reader.fieldnames):
+            raise ValueError(f"Screenshot presence CSV is missing required columns: {path}")
+        seen: set[tuple[float, str]] = set()
+        for row in reader:
+            row_asset_id = (row.get("asset_id") or "").strip()
+            source_sha256 = (row.get("source_sha256") or "").strip()
+            try:
+                threshold = float(row["confidence_threshold"])
+                candidate_count = int(row["candidate_count"])
+                max_side = int(row["max_side"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid screenshot presence values in {path}") from exc
+            if not row_asset_id or re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None:
+                raise ValueError(f"Invalid screenshot identity or source fingerprint in {path}")
+            if not math.isfinite(threshold) or not 0 <= threshold <= 1 or candidate_count < 0:
+                raise ValueError(f"Invalid screenshot threshold or candidate count in {path}")
+            resolution_mode = (row.get("preserve_source_resolution") or "").strip().lower()
+            device = (row.get("device") or "").strip()
+            if max_side < 1 or resolution_mode not in {"true", "false"} or not device:
+                raise ValueError(f"Invalid screenshot inference settings in {path}")
+            inference_contexts.add((device, max_side, resolution_mode == "true"))
+            identity = (threshold, row_asset_id)
+            if identity in seen:
+                raise ValueError(f"Duplicate screenshot/threshold row in {path}: {identity}")
+            seen.add(identity)
+            previous_hash = source_hashes.setdefault(row_asset_id, source_sha256)
+            if previous_hash != source_sha256:
+                raise ValueError(f"Screenshot asset has mixed source fingerprints in {path}: {row_asset_id}")
+            label = (row.get("ground_truth_enemy_visible") or "").strip().lower()
+            prediction = (row.get("predicted_person_candidate_present") or "").strip().lower()
+            if label not in {"true", "false"} or prediction not in {"true", "false"}:
+                raise ValueError(f"Invalid screenshot presence label or prediction in {path}")
+            if (prediction == "true") != (candidate_count > 0):
+                raise ValueError(f"Screenshot candidate count disagrees with prediction in {path}")
+            bucket = thresholds.setdefault(threshold, {"assets": set(), "counts": [0, 0, 0, 0]})
+            assets = bucket["assets"]
+            counts = bucket["counts"]
+            assert isinstance(assets, set) and isinstance(counts, list)
+            assets.add(row_asset_id)
+            truth, predicted = label == "true", prediction == "true"
+            if row_asset_id in labels_by_asset and labels_by_asset[row_asset_id] != truth:
+                raise ValueError(f"Screenshot ground-truth label changes across thresholds in {path}")
+            labels_by_asset[row_asset_id] = truth
+            candidates_by_asset.setdefault(row_asset_id, {})[threshold] = candidate_count
+            counts[0 if truth and predicted else 1 if predicted else 3 if truth else 2] += 1
+
+    if not thresholds:
+        return None
+    asset_sets = [bucket["assets"] for bucket in thresholds.values()]
+    if any(assets != asset_sets[0] for assets in asset_sets[1:]):
+        raise ValueError(f"Screenshot presence thresholds do not cover the same assets in {path}")
+    ordered_thresholds = sorted(thresholds)
+    for asset_id, candidate_counts in candidates_by_asset.items():
+        values = [candidate_counts[threshold] for threshold in ordered_thresholds]
+        if any(later > earlier for earlier, later in zip(values, values[1:])):
+            raise ValueError(f"Screenshot candidate count increases at a higher threshold in {path}: {asset_id}")
+    if len(set(source_hashes.values())) != len(source_hashes):
+        raise ValueError(f"Screenshot presence CSV contains duplicate image contents in {path}")
+    if len(inference_contexts) != 1:
+        raise ValueError(f"Screenshot presence CSV mixes inference settings: {path}")
+    if asset_id not in source_hashes:
+        raise ValueError(f"Screenshot report source {asset_id!r} is not in the evaluation CSV: {path}")
+    source_status = (
+        "matched"
+        if expected_source_sha256 is not None and source_hashes[asset_id] == expected_source_sha256
+        else "mismatch"
+        if expected_source_sha256 is not None
+        else "unavailable"
+    )
+    if source_status == "mismatch":
+        raise ValueError(f"Screenshot evaluation fingerprint does not match the selected report source: {path}")
+
+    summaries: list[ScreenshotPresenceSummary] = []
+    for threshold, bucket in sorted(thresholds.items()):
+        assets = bucket["assets"]
+        values = bucket["counts"]
+        assert isinstance(assets, set) and isinstance(values, list)
+        counts = PresenceCounts(*values)
+        metrics = calculate_presence_metrics(counts)
+        summaries.append(ScreenshotPresenceSummary(
+            threshold, len(assets), counts, metrics.accuracy, metrics.precision,
+            metrics.recall, metrics.specificity, metrics.f1, source_status,
+        ))
     return summaries
 
 

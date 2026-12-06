@@ -191,6 +191,14 @@ python tools/evaluate_screenshot_presence.py --thresholds $sweepThresholds --dev
 python tools/evaluate_screenshot_presence.py --thresholds $sweepThresholds --device cuda:0 --preserve-source-resolution --output reports/screenshot_presence_threshold_sweep_source_resolution.csv
 ```
 
+To show this labeled screenshot pilot beside a screenshot analysis report, pass its CSV explicitly. The dashboard checks that the selected report screenshot is included by exact file fingerprint; the displayed counts and metrics summarize the full labeled screenshot pilot at each confidence threshold:
+
+```powershell
+python tools/open_dashboard.py reports/ss-1.json --screenshot-evaluation reports/screenshot_presence_eval_default.csv
+```
+
+This small pilot measures person-candidate presence only. It does not establish enemy identity or gameplay accuracy.
+
 These commands reproduce the two inference modes and threshold sweeps summarized above and write local CSV reports; `reports/` is Git-ignored. This compares whether any person candidate was returned with the user-labeled enemy-visible yes/no value; it does not evaluate box overlap, enemy identity, tracking, or aim accuracy. `--thresholds` evaluates several cutoffs from one inference pass and writes one row per screenshot and threshold, including the source image SHA-256. The current two-screenshot result is only an exploratory pilot and must not be generalized to gameplay footage.
 
 To extend the screenshot pilot, assign the next `ss-N` filename and add its row to `data/annotations/screenshot_presence.csv` only after a person has reviewed the actual gameplay scene. Set `visible_in_game_enemy` to `true` only when an in-world opponent is visible; HUD/replay silhouettes, teammates, the webcam inset, and first-person hands/weapons do not count. If the frame is unclear, leave it out until it can be reviewed. On Windows, compute the exact image fingerprint with:
