@@ -854,3 +854,7 @@ Audit-এ দেখা গেছে detector CSV-তে `label_provenance` থ�
 ### M142: detector evaluation-কে source video fingerprint-এ বাঁধা
 
 Detector evaluation CSV আগে শুধু `video` filename দিয়ে dashboard report-এর সঙ্গে মেলানো হতো; একই filename-এ video বদলালে পুরোনো metric ভুল source-এর পাশে দেখা যেতে পারত। Evaluator এখন প্রতিটি row-তে source video-র SHA-256 লেখে। Dashboard tracking report-এর fingerprint থাকলে evaluation CSV-র fingerprint-এর সঙ্গে exact match বাধ্যতামূলক; mismatch হলে report load থামে, mixed fingerprint-ও reject হয়। Legacy CSV-তে hash না থাকলে সেটি খোলা যায়, তবে summary স্পষ্ট করে source match unverified. Annotation provenance-এর warning-ও আলাদা থাকে। `.venv`-এ সংশ্লিষ্ট Python modules-এর `py_compile` এবং `git diff --check` চালানো হয়েছে; inference পুনরায় চালানো, dashboard UI runtime, ও test suite চালানো হয়নি।
+
+### M143: detector evaluation চলাকালে source video স্থির থাকা যাচাই
+
+M142-এ CSV-তে source hash যোগ হলেও evaluator hash করত inference শুরুর ঠিক আগে; দীর্ঘ run চলাকালে source file বদলালে decode করা bytes আর report-এ লেখা fingerprint আলাদা হতে পারত। এখন run শুরুর আগে hash নেওয়া হয়, inference শেষ হলে আবার hash করা হয়, এবং দুইটি না মিললে CSV লেখা বন্ধ হয়। এতে evaluator report শুধু run-এর শুরু ও শেষে একই থাকা source file-এর জন্য তৈরি হবে। `py_compile` ও `git diff --check` pass করেছে; file-mutation scenario, inference, test suite বা dashboard UI runtime চালানো হয়নি।
