@@ -922,3 +922,7 @@ M155-এ annotation file path-এর আগে একটি vertical-tab control
 ### M159: vd-1 annotation shortlist dry-run
 
 `annotate_video_frames.py`-এর documented `--dry-run` চালিয়ে shortlist source fingerprint ও ১২টি নির্বাচিত frame decode যাচাই করেছি। সব frame decodable: 540, 1080, 1650, 1800, 3030, 3210, 3840, 4650, 4890, 4980, 6090, 6480; output-এ `Dry run complete` এসেছে। Dry-run annotation window খোলে না এবং label লেখে না। তাই video ও shortlist annotation-এর জন্য প্রস্তুত; user review এবং `vd-1_user_verified.jsonl` এখনো বাকি।
+
+### M160: offline-only input/control boundary audit
+
+`src` ও `tools`-এর Python, HTML, ও batch source-এ live capture, game-process/memory access, বা OS mouse/keyboard input-এর পরিচিত API pattern খুঁজে কোনো match পাওয়া যায়নি। `ImageFrame` ও `VideoReader` input path-কে local file হিসেবে `is_file()` দিয়ে যাচাই করে; video decoder-এ `cv2.VideoCapture(str(self.path))` ব্যবহার হয়, camera index নয়। Annotation UI-র mouse callback শুধু local frame-এ label box আঁকার কাজে। এটি source-code audit; runtime security test নয়।
