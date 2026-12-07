@@ -914,3 +914,7 @@ M152-এর dashboard command session 60215 পরে-ও চলছিল, ক�
 ### M157: workflow path formatting correction
 
 M155-এ annotation file path-এর আগে একটি vertical-tab control character ঢুকে পড়েছিল; ফলে `vd-1_user_verified.jsonl` ঠিকমতো দেখাচ্ছিল না। সেটি সঠিক path দিয়ে প্রতিস্থাপন করেছি। পুরো `WORKFLOW.md`-এ এখন আর ASCII control character নেই; `git diff --check` pass করেছে। Code, sample media, annotation data বা analysis ফল বদলায়নি।
+
+### M158: review gallery launcher-এ দৃশ্যমান fallback
+
+আগে `webbrowser.open(..., new=2)` tab খোলার অনুরোধ করে সঙ্গে সঙ্গে Tk root বন্ধ করত; browser background-এ গেলে user-এর কাছে gallery path বা retry option থাকত না। এখন launcher নতুন browser window request করে এবং **VantaSight Review Gallery** handoff window খোলা রাখে। এতে **Open gallery**, **Copy local path**, ও **Close** আছে; window স্পষ্ট করে বলে যে launcher নিজে label তৈরি করে না। README-তে নতুন আচরণ যোগ করেছি। `.venv`-এ module `py_compile`, CLI `--help`, ও `git diff --check` pass করেছে। Native UI pipe unavailable থাকায় window-টির visual layout/runtime যাচাই বাকি; annotation JSONL-ও এখনো user review-এর অপেক্ষায়।

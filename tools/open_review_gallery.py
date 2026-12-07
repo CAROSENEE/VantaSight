@@ -24,7 +24,7 @@ def main() -> int:
 
     try:
         import tkinter as tk
-        from tkinter import filedialog, messagebox
+        from tkinter import filedialog, messagebox, ttk
     except ImportError as exc:
         print(f"Could not load the Windows file dialog: {exc}", file=sys.stderr)
         return 2
@@ -133,15 +133,67 @@ def main() -> int:
         return result.returncode
 
     gallery = output_dir / "index.html"
-    opened = webbrowser.open(gallery.resolve().as_uri(), new=2)
+    gallery_url = gallery.resolve().as_uri()
+    opened = webbrowser.open(gallery_url, new=1)
     if not opened:
         messagebox.showerror(
             "VantaSight gallery exported",
             f"The browser could not be opened automatically. Open this local file:\n{gallery}",
             parent=root,
         )
-    root.destroy()
-    return 0 if opened else 2
+        root.destroy()
+        return 2
+
+    root.title("VantaSight Review Gallery")
+    root.geometry("640x220")
+    root.resizable(False, False)
+    root.attributes("-topmost", False)
+    root.deiconify()
+
+    content = ttk.Frame(root, padding=18)
+    content.pack(fill="both", expand=True)
+    ttk.Label(
+        content,
+        text=f"Review gallery prepared for {video.name}",
+        font=("Segoe UI", 13, "bold"),
+    ).pack(anchor="w")
+    ttk.Label(
+        content,
+        text=(
+            "A separate browser window was requested. If you cannot see it, use Open gallery. "
+            "The page reviews recorded footage locally and does not create labels for you."
+        ),
+        wraplength=600,
+        justify="left",
+    ).pack(anchor="w", pady=(8, 12))
+
+    path_entry = ttk.Entry(content)
+    path_entry.insert(0, str(gallery.resolve()))
+    path_entry.configure(state="readonly")
+    path_entry.pack(fill="x")
+
+    status = tk.StringVar(value="Browser launch request succeeded; visual confirmation is still needed.")
+    ttk.Label(content, textvariable=status, wraplength=600).pack(anchor="w", pady=(8, 0))
+
+    buttons = ttk.Frame(content)
+    buttons.pack(anchor="e", pady=(10, 0))
+
+    def open_gallery_again() -> None:
+        if webbrowser.open(gallery_url, new=1):
+            status.set("Browser launch requested again. Review and save each frame yourself.")
+        else:
+            status.set("Could not open the browser. Copy the local gallery path above and open it manually.")
+
+    def copy_gallery_path() -> None:
+        root.clipboard_clear()
+        root.clipboard_append(str(gallery.resolve()))
+        status.set("Local gallery path copied to the clipboard.")
+
+    ttk.Button(buttons, text="Copy local path", command=copy_gallery_path).pack(side="left", padx=(0, 8))
+    ttk.Button(buttons, text="Open gallery", command=open_gallery_again).pack(side="left", padx=(0, 8))
+    ttk.Button(buttons, text="Close", command=root.destroy).pack(side="left")
+    root.mainloop()
+    return 0
 
 
 if __name__ == "__main__":
