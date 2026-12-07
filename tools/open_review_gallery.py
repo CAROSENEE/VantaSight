@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
 import subprocess
 import sys
 import webbrowser
@@ -11,6 +12,35 @@ from pathlib import Path
 
 from vantasight.input import VideoReader
 from vantasight.input.sampling import frame_step_for_sample_rate
+
+
+def _open_gallery_window(url: str, project_root: Path) -> bool:
+    """Request a separate Windows browser window, then fall back to the default handler."""
+    if sys.platform == "win32":
+        candidates = [shutil.which("msedge.exe"), shutil.which("chrome.exe")]
+        candidates.extend((
+            Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"),
+            Path("C:/Program Files/Microsoft/Edge/Application/msedge.exe"),
+            Path("C:/Program Files/Google/Chrome/Application/chrome.exe"),
+        ))
+        for candidate in candidates:
+            if candidate is None:
+                continue
+            executable = Path(candidate)
+            if not executable.is_file():
+                continue
+            try:
+                subprocess.Popen(
+                    [str(executable), "--new-window", url],
+                    cwd=project_root,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                return True
+            except OSError:
+                continue
+    return webbrowser.open(url, new=1)
 
 
 def main() -> int:
@@ -145,7 +175,7 @@ def main() -> int:
 
     gallery = output_dir / "index.html"
     gallery_url = gallery.resolve().as_uri()
-    opened = webbrowser.open(gallery_url, new=1)
+    opened = _open_gallery_window(gallery_url, project_root)
     if not opened:
         messagebox.showerror(
             "VantaSight gallery exported",
@@ -192,7 +222,7 @@ def main() -> int:
     buttons.pack(anchor="e", pady=(10, 0))
 
     def open_gallery_again() -> None:
-        if webbrowser.open(gallery_url, new=1):
+        if _open_gallery_window(gallery_url, project_root):
             status.set("Browser launch requested again. Review and save each frame yourself.")
         else:
             status.set("Could not open the browser. Copy the local gallery path above and open it manually.")

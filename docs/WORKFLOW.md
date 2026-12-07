@@ -954,3 +954,7 @@ Local assistant draft-টি 12-frame shortlist-সহ `import_review_annotation
 ### M166: Edge-এ annotation gallery দৃশ্যমানভাবে খোলা
 
 Batch launcher চালালে Python/Tk handoff window সামনে এসেছে কি না নিশ্চিত হওয়া যায়নি। তাই generated local `index.html`-টি installed Microsoft Edge-এ `--new-window` দিয়ে সরাসরি খুলেছি। Windows process inspection-এ Edge-এর non-zero top-level window handle এবং `VantaSight Offline Frame Review ... Microsoft Edge` title পাওয়া গেছে; gallery window খোলা আছে। User-এর সামনে 12-frame review page আছে। এটি user label করেছেন এমন প্রমাণ নয়; frame review, save, export-এর জন্য user input এখনও বাকি.
+
+### M167: annotation launcher-এ নির্ভরযোগ্য browser window খোলা
+
+আগের `webbrowser.open()` request-এ gallery page render হলেও launcher চালানোর পর Windows-এ browser/Tk window handle দেখা যায়নি। `open_review_gallery.py`-তে Windows-এর জন্য installed Edge বা Chrome executable খুঁজে `--new-window` দিয়ে চালানোর ব্যবস্থা যোগ করেছি; executable না পাওয়া গেলে আগের default-browser fallback চলে। Updated batch launcher চালিয়ে Windows process inspection-এ **VantaSight Offline Frame Review** Edge window এবং **VantaSight Review Gallery** Tk handoff window—দুটোরই non-zero window handle পেয়েছি। `.venv`-এ Python `py_compile`, CLI `--help`, ও `git diff --check` pass করেছে। Window visible হওয়া যাচাই হয়েছে; user frame save করেছেন—এমন নয়, annotation JSONL এখনও নেই।
