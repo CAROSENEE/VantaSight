@@ -898,3 +898,7 @@ M151-এর data-loader smoke-check-এর পর বাস্তব dashboard c
 ### M153: GitHub source-media inventory
 
 `origin/main`-এর tree-তে `ss-1.png`, `ss-2.png` আছে এবং `vd-1.mp4`-এর 134-byte Git LFS pointer আছে; local `.git/lfs` object-এর `git lfs fsck` pass করেছে। তাই reproducible numbered samples আগেই GitHub-এ আছে, নতুন media upload দরকার হয়নি। `data/input/videos/kata.mp4` (720,511,276 bytes) local-এ আছে, কিন্তু `vd-N.mp4` serial convention-এর বাইরে বলে `.gitignore` অনুযায়ী untracked/ignored; এই audit-এ তাকে rename বা upload করিনি। README-তে numbered ID convention এবং অন্য input file ignore হওয়ার নিয়ম আগে থেকেই লেখা আছে।
+
+### M154: LinkedIn draft-এর শিরোনাম
+
+LinkedIn draft-এর প্রথম লাইনে এখন VantaSight | Offline FPS Gameplay Analytics আছে, যাতে পোস্ট কপি করার আগেই project name চোখে পড়ে। পোস্টের মূল লেখা ও দাবিগুলো বদলানো হয়নি; শুধু draft label শিরোনামের নিচে সরানো হয়েছে। git diff --check pass করেছে।

@@ -1,6 +1,6 @@
-# LinkedIn post draft
+# VantaSight | Offline FPS Gameplay Analytics
 
-## VantaSight | Offline FPS Gameplay Analytics
+LinkedIn post draft
 
 Can a computer-vision model tell what is actually visible in an FPS frame—and how do we know when it gets that wrong?
 
