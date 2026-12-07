@@ -942,3 +942,7 @@ Python `py_compile`, CLI `--help`, JavaScript `node --check`, prefill-সহ 12-
 ### M163: review gallery-র browser render যাচাই
 
 Windows UI automation pipe না থাকলেও installed Microsoft Edge-কে local `index.html`-এ headless mode-এ চালিয়ে screenshot তৈরি করেছি। Screenshot-এ VantaSight title, source video metadata, `Y/N/U` controls, unverified draft warning, active-opponent annotation rule, box/region controls, zoom slider, frame preview এবং `0/12 frames saved` দেখা গেছে। অর্থাৎ gallery page browser engine-এ render হয় এবং review নির্দেশনা দৃশ্যমান। Headless screenshot button interaction, frame save/export flow, কিংবা user-এর desktop-এ window সামনে আসে কি না—এসব প্রমাণ করে না; annotation JSONL এখনও নেই।
+
+### M164: review gallery-র draft/manual provenance interaction যাচাই
+
+আলাদা disposable Edge profile-এ DevTools Protocol দিয়ে click flow চালিয়েছি। শুরুতে 0/12 saved ছিল; `Use draft status` চাপার পরও কোনো label save হয়নি। এরপর frame 540 save করলে `reviewed_manually: false`, `provisional_prefill_used: true`, এবং assistant review note ছিল। পরের frame-এ `N` button-টি reviewer-ই বেছে save করলে `reviewed_manually: true`, `provisional_prefill_used: false` হয়েছে। Mixed export action-এ “not ground truth” warning দেখা গেছে। এগুলো isolated browser storage-এ পরীক্ষা হয়েছে; canonical annotation file বা user-এর gallery storage বদলায়নি। UI logic-এর এই browser interaction pass করেছে, কিন্তু pointer দিয়ে canvas-এ box/region আঁকা, downloaded JSONL-কে importer দিয়ে validate করা এবং user desktop-এ visible window পরীক্ষা এখনো বাকি।
