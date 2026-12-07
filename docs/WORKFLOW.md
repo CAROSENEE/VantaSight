@@ -902,3 +902,7 @@ M151-এর data-loader smoke-check-এর পর বাস্তব dashboard c
 ### M154: LinkedIn draft-এর শিরোনাম
 
 LinkedIn draft-এর প্রথম লাইনে এখন VantaSight | Offline FPS Gameplay Analytics আছে, যাতে পোস্ট কপি করার আগেই project name চোখে পড়ে। পোস্টের মূল লেখা ও দাবিগুলো বদলানো হয়নি; শুধু draft label শিরোনামের নিচে সরানো হয়েছে। git diff --check pass করেছে।
+
+### M155: আটকে থাকা dashboard process বন্ধ ও UI verification পুনরায় চেষ্টা
+
+M152-এর dashboard command session 60215 পরে-ও চলছিল, কোনো console output বা দৃশ্যমান window ছাড়াই। এটি আমার চালু করা process হওয়ায় session-এ Ctrl+C দিয়ে বন্ধ করেছি; command exit code 1 এসেছে। Computer-use helper reinitialize ও retry করেও native UI pipe পাওয়া যায়নি, তাই browser/gallery বা dashboard-এর নতুন visual runtime যাচাই করা যায়নি। data/annotations-এ d-1_user_verified.jsonl এখনও নেই; কোনো label বা gameplay evaluation তৈরি হয়নি। পরবর্তী নির্ভরযোগ্য ধাপ হলো user-এর হাতে gallery খুলে shortlist frame-গুলো review/save করা, তারপর JSONL import ও evaluation।
