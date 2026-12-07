@@ -894,3 +894,7 @@ M147 code review-তে দুইটি integration bug পাওয়া গে�
 ### M152: screenshot pilot dashboard runtime যাচাইয়ের অবস্থা
 
 M151-এর data-loader smoke-check-এর পর বাস্তব dashboard command চালু করা হয়েছে: `tools/open_dashboard.py reports/ss-1_dashboard_smoke.json --screenshot-evaluation reports/screenshot_presence_eval_default.csv`। Command session `60215` এখনও running এবং console error নেই। তবে computer-use host `Native apps` pipe unavailable দেখিয়েছে; `Get-Process`-এ Python process আছে কিন্তু window title পাওয়া যায়নি। ফলে dashboard UI-তে metric text দৃশ্যমানভাবে render হয়েছে—এটি এই run-এ নিশ্চিত করা যায়নি। Data-loader level source match ও 2-image pilot counts যাচাই আছে; visual UI verification বাকি। Test suite চালানো হয়নি।
+
+### M153: GitHub source-media inventory
+
+`origin/main`-এর tree-তে `ss-1.png`, `ss-2.png` আছে এবং `vd-1.mp4`-এর 134-byte Git LFS pointer আছে; local `.git/lfs` object-এর `git lfs fsck` pass করেছে। তাই reproducible numbered samples আগেই GitHub-এ আছে, নতুন media upload দরকার হয়নি। `data/input/videos/kata.mp4` (720,511,276 bytes) local-এ আছে, কিন্তু `vd-N.mp4` serial convention-এর বাইরে বলে `.gitignore` অনুযায়ী untracked/ignored; এই audit-এ তাকে rename বা upload করিনি। README-তে numbered ID convention এবং অন্য input file ignore হওয়ার নিয়ম আগে থেকেই লেখা আছে।
