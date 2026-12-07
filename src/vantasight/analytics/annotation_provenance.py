@@ -10,7 +10,11 @@ def annotation_provenance(
 ) -> str:
     """Return label provenance or reject an unreviewed record by default."""
 
-    manually_reviewed = record.get("reviewed_manually") is True and not record.get("review_note")
+    manually_reviewed = (
+        record.get("reviewed_manually") is True
+        and not record.get("review_note")
+        and record.get("provisional_prefill_used") is not True
+    )
     if manually_reviewed:
         return "manually_reviewed"
     if not allow_unreviewed:

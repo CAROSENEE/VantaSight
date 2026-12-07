@@ -356,7 +356,7 @@ def _annotate_one(
                     f"Note: {notice_text}",
                     suggestion_text,
                     "Drag to add box. r: box mode | 1=head 2=chest 3=lower torso 4=legs, then click center inside selected box",
-                    "[/] select box | y: confirm visible | n: none (clear boxes first) | u: unsure | z: undo | c: clear",
+                    "[/] select box | y: active opponent visible | n: none (clear first) | u: unclear/team/dead | z: undo | c: clear",
                     "Enter: save only after choosing y/n/u | q: quit | +/-: zoom | wheel: Windows zoom | right-drag: pan | 0: reset",
                 ]
                 for line_number, text in enumerate(instructions):
@@ -444,7 +444,7 @@ def _annotate_one(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Review selected recorded-video frames and label visible opponents offline."
+        description="Review selected recorded-video frames and label visible active opponents offline."
     )
     parser.add_argument("video", type=Path, help="Path to a recorded video")
     frame_group = parser.add_mutually_exclusive_group(required=True)

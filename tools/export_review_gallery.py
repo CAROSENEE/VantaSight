@@ -10,7 +10,8 @@ from pathlib import Path
 
 import cv2
 
-from vantasight.input import VideoReader, file_sha256, frame_sha256
+from vantasight.analytics import read_video_annotations, validated_opponent_boxes
+from vantasight.input import VideoReader, file_sha256, frame_sha256, verify_frame_fingerprint
 
 
 def _read_shortlist(path: Path, video: Path) -> list[dict[str, object]]:
@@ -44,6 +45,43 @@ def _read_shortlist(path: Path, video: Path) -> list[dict[str, object]]:
     return records
 
 
+def _read_draft_suggestions(
+    path: Path | None,
+    video_name: str,
+    selected_frames: set[int],
+    width: int,
+    height: int,
+) -> dict[int, dict[str, object]]:
+    """Load explicitly unverified suggestions for display, never as saved labels."""
+    if path is None:
+        return {}
+    records = read_video_annotations(path, video_name, allow_unreviewed=True)
+    suggestions: dict[int, dict[str, object]] = {}
+    for record in records:
+        frame_index = record["frame_index"]
+        if frame_index not in selected_frames:
+            raise ValueError(f"Draft frame {frame_index} is not in the selected review shortlist")
+        review_note = record.get("review_note")
+        if record.get("reviewed_manually") is not False or not isinstance(review_note, str) or not review_note.strip():
+            raise ValueError(f"Draft frame {frame_index} is not clearly marked as unverified")
+        if record.get("provisional_prefill_used") is not False:
+            raise ValueError(f"Draft frame {frame_index} contains nested provisional suggestions")
+        boxes = validated_opponent_boxes(record, width, height)
+        status = record["status"]
+        if status == "opponent_visible" and not boxes:
+            raise ValueError(f"Draft visible-opponent frame {frame_index} has no boxes")
+        if status != "opponent_visible" and boxes:
+            raise ValueError(f"Draft non-visible frame {frame_index} must not contain boxes")
+        suggestions[frame_index] = {
+            "status": status,
+            "opponent_boxes_xyxy": [list(box) for box in boxes],
+            "source_frame_sha256": record.get("source_frame_sha256"),
+        }
+    if not suggestions:
+        raise ValueError(f"No draft suggestions for {video_name} in {path}")
+    return suggestions
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Export shortlist frames to a local browser-based manual review gallery."
@@ -55,11 +93,17 @@ def main() -> int:
     parser.add_argument(
         "--output-dir", type=Path, default=Path("data/previews/review_gallery")
     )
+    parser.add_argument(
+        "--prefill-jsonl",
+        type=Path,
+        help="Optional unverified draft labels to show as suggestions; they are never saved automatically",
+    )
     args = parser.parse_args()
 
     video = args.video.expanduser()
     shortlist = args.shortlist_csv.expanduser()
     output_dir = args.output_dir.expanduser()
+    prefill = args.prefill_jsonl.expanduser() if args.prefill_jsonl else None
     try:
         if not video.is_file():
             raise FileNotFoundError(f"Video does not exist: {video}")
@@ -67,13 +111,26 @@ def main() -> int:
             raise FileNotFoundError(f"Shortlist CSV does not exist: {shortlist}")
         initial_video_hash = file_sha256(video)
         selected = _read_shortlist(shortlist, video)
+        selected_frame_indexes = {int(record["frame_index"]) for record in selected}
         output_dir.mkdir(parents=True, exist_ok=True)
         exported: list[dict] = []
         with VideoReader(video) as reader:
             assert reader.info is not None
+            if prefill is not None and not prefill.is_file():
+                raise FileNotFoundError(f"Draft suggestion file does not exist: {prefill}")
+            suggestions = _read_draft_suggestions(
+                prefill,
+                reader.info.path.name,
+                selected_frame_indexes,
+                reader.info.width,
+                reader.info.height,
+            )
             for record in selected:
                 frame_index = int(record["frame_index"])
                 frame = reader.read_frame(frame_index)
+                suggestion = suggestions.get(frame_index)
+                if suggestion is not None:
+                    verify_frame_fingerprint(suggestion, frame.pixels, frame_index)
                 image_file = f"frame_{frame_index:06d}.jpg"
                 image_path = output_dir / image_file
                 if not cv2.imwrite(
@@ -85,6 +142,14 @@ def main() -> int:
                     "timestamp_seconds": frame.timestamp_seconds,
                     "image_file": image_file,
                     "source_frame_sha256": frame_sha256(frame.pixels),
+                    "suggestion": (
+                        {
+                            "status": suggestion["status"],
+                            "opponent_boxes_xyxy": suggestion["opponent_boxes_xyxy"],
+                        }
+                        if suggestion is not None
+                        else None
+                    ),
                 })
             final_video_hash = file_sha256(reader.info.path)
             if final_video_hash != initial_video_hash:
@@ -96,6 +161,7 @@ def main() -> int:
                 "source_height": reader.info.height,
                 "frames": exported,
                 "labels_saved": False,
+                "suggestion_source": prefill.name if prefill is not None else None,
             }
 
         (output_dir / "manifest.json").write_text(
@@ -113,7 +179,7 @@ def main() -> int:
         )
         print(f"Exported {len(exported)} original-resolution review frames to {output_dir.resolve()}")
         print(f"Open this local gallery: {(output_dir / 'index.html').resolve()}")
-        print("The gallery has no labels yet. Labels are created only when a reviewer saves them.")
+        print("No labels were saved. Suggestions, if present, are unverified and require explicit review and save.")
         return 0
     except (OSError, ValueError, RuntimeError, IndexError) as exc:
         parser.exit(2, f"review gallery: error: {exc}\n")

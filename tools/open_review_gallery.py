@@ -20,6 +20,11 @@ def main() -> int:
         type=Path,
         help="open this numbered video directly instead of showing the video picker",
     )
+    parser.add_argument(
+        "--prefill-jsonl",
+        type=Path,
+        help="optional unverified draft labels to show as suggestions for manual review",
+    )
     args = parser.parse_args()
 
     try:
@@ -111,16 +116,22 @@ def main() -> int:
             return result.returncode
 
     output_dir = project_root / "data" / "previews" / f"{stem}_review_gallery"
+    export_command = [
+        str(python),
+        str(exporter),
+        str(video),
+        "--shortlist-csv",
+        str(shortlist),
+        "--output-dir",
+        str(output_dir),
+    ]
+    if args.prefill_jsonl is not None:
+        prefill_path = args.prefill_jsonl.expanduser()
+        if not prefill_path.is_absolute():
+            prefill_path = project_root / prefill_path
+        export_command.extend(["--prefill-jsonl", str(prefill_path.resolve())])
     result = subprocess.run(
-        [
-            str(python),
-            str(exporter),
-            str(video),
-            "--shortlist-csv",
-            str(shortlist),
-            "--output-dir",
-            str(output_dir),
-        ],
+        export_command,
         cwd=project_root,
         capture_output=True,
         text=True,

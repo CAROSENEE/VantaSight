@@ -930,3 +930,11 @@ M155-এ annotation file path-এর আগে একটি vertical-tab control
 ### M161: review handoff window সামনে আনা
 
 M158-এ gallery handoff window যোগ হয়েছিল, কিন্তু code-এ window deiconify করার সময় `-topmost` বন্ধ থাকত; browser foreground হলে handoff অদৃশ্য হতে পারত। এখন window সামনে তোলা হয়, তারপর 1.5 সেকেন্ড পরে topmost বন্ধ হয়—যাতে launch-এর সময় fallback দেখা যায় এবং পরে অন্য window ঢেকে না রাখে। `.venv`-এ module `py_compile`, CLI `--help`, ও `git diff --check` pass করেছে। Native UI access না থাকায় দৃশ্যমান আচরণ যাচাই বাকি।
+
+### M162: assistant visual draft-কে review gallery-তে unverified suggestion হিসেবে দেখানো
+
+`vd-1`-এর ১২টি shortlist frame source resolution-এ দেখে একটি local assistant visual draft তৈরি করেছি: ১০টি frame-এ active opponent দেখা যায়নি (`N`), frame 3210-এ একজন ছোট active opponent-এর provisional box আছে (`Y`), এবং flash/washout frame 3840 অনিশ্চিত (`U`)। Fallen/eliminated body-কে active opponent ধরা হয়নি। সব record-এ `reviewed_manually: false`; এই draft user-verified ground truth নয় এবং Git-এ যোগ করা হয়নি।
+
+Gallery exporter-এ ঐচ্ছিক `--prefill-jsonl` যোগ হয়েছে। এটি শুধু shortlist-এর frame গ্রহণ করে এবং decoded source frame-এর SHA-256 মিলিয়ে suggestion manifest-এ রাখে; label নিজে থেকে save করে না। Gallery-তে কমলা dashed box ও status-কে স্পষ্টভাবে unverified দেখানো হয়। User draft status/box স্পষ্টভাবে নিলেও exported row-তে `reviewed_manually: false`, `provisional_prefill_used: true`, এবং assistant-origin note থাকে; filename-ও `_assistant_suggestions_unverified.jsonl` হয়। Annotation provenance guard এ ধরনের row-কে default evaluator-এ ground truth হিসেবে প্রত্যাখ্যান করে। Draft না নিয়ে হাতে review/save করলে আগের verified flow বজায় থাকে।
+
+Python `py_compile`, CLI `--help`, JavaScript `node --check`, prefill-?? 12-frame gallery export, manifest-? 12?? suggestion ? `labels_saved: false` inspection, canonical annotation file ??????????, ??? `git diff --check` ????? ?????? Native UI pipe unavailable ????? gallery-? browser visual/runtime check ??? user-?? actual annotation ???? ????; assistant visual draft-?? accuracy metric ?????? ?????? ?????

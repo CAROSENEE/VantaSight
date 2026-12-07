@@ -71,6 +71,10 @@ assistance are out of scope and must not be implemented in this project.
 -   Enemy visibility is intermittent in normal gameplay. Frames with no
     visible enemy are valid negative samples, and the tracker must not
     invent a current target when a detection is absent.
+-   Annotation labels for opponent detection refer to living, active
+    opponents visible in the gameplay scene. Exclude eliminated/dead
+    bodies and teammates; label uncertain when team or active status is
+    not visually clear.
 -   Treat stream webcam/face-cam regions as broadcast overlays, not
     in-game player candidates. For the supplied `vd-1.mp4`, the webcam
     inset does not cover the gameplay area or its enemies; do not discard
