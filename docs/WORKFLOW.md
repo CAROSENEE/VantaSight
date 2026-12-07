@@ -918,3 +918,7 @@ M155-এ annotation file path-এর আগে একটি vertical-tab control
 ### M158: review gallery launcher-এ দৃশ্যমান fallback
 
 আগে `webbrowser.open(..., new=2)` tab খোলার অনুরোধ করে সঙ্গে সঙ্গে Tk root বন্ধ করত; browser background-এ গেলে user-এর কাছে gallery path বা retry option থাকত না। এখন launcher নতুন browser window request করে এবং **VantaSight Review Gallery** handoff window খোলা রাখে। এতে **Open gallery**, **Copy local path**, ও **Close** আছে; window স্পষ্ট করে বলে যে launcher নিজে label তৈরি করে না। README-তে নতুন আচরণ যোগ করেছি। `.venv`-এ module `py_compile`, CLI `--help`, ও `git diff --check` pass করেছে। Native UI pipe unavailable থাকায় window-টির visual layout/runtime যাচাই বাকি; annotation JSONL-ও এখনো user review-এর অপেক্ষায়।
+
+### M159: vd-1 annotation shortlist dry-run
+
+`annotate_video_frames.py`-এর documented `--dry-run` চালিয়ে shortlist source fingerprint ও ১২টি নির্বাচিত frame decode যাচাই করেছি। সব frame decodable: 540, 1080, 1650, 1800, 3030, 3210, 3840, 4650, 4890, 4980, 6090, 6480; output-এ `Dry run complete` এসেছে। Dry-run annotation window খোলে না এবং label লেখে না। তাই video ও shortlist annotation-এর জন্য প্রস্তুত; user review এবং `vd-1_user_verified.jsonl` এখনো বাকি।
