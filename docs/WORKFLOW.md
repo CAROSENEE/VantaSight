@@ -905,8 +905,12 @@ LinkedIn draft-এর প্রথম লাইনে এখন VantaSight | Off
 
 ### M155: আটকে থাকা dashboard process বন্ধ ও UI verification পুনরায় চেষ্টা
 
-M152-এর dashboard command session 60215 পরে-ও চলছিল, কোনো console output বা দৃশ্যমান window ছাড়াই। এটি আমার চালু করা process হওয়ায় session-এ Ctrl+C দিয়ে বন্ধ করেছি; command exit code 1 এসেছে। Computer-use helper reinitialize ও retry করেও native UI pipe পাওয়া যায়নি, তাই browser/gallery বা dashboard-এর নতুন visual runtime যাচাই করা যায়নি। data/annotations-এ d-1_user_verified.jsonl এখনও নেই; কোনো label বা gameplay evaluation তৈরি হয়নি। পরবর্তী নির্ভরযোগ্য ধাপ হলো user-এর হাতে gallery খুলে shortlist frame-গুলো review/save করা, তারপর JSONL import ও evaluation।
+M152-এর dashboard command session 60215 পরে-ও চলছিল, কোনো console output বা দৃশ্যমান window ছাড়াই। এটি আমার চালু করা process হওয়ায় session-এ Ctrl+C দিয়ে বন্ধ করেছি; command exit code 1 এসেছে। Computer-use helper reinitialize ও retry করেও native UI pipe পাওয়া যায়নি, তাই browser/gallery বা dashboard-এর নতুন visual runtime যাচাই করা যায়নি। data/annotations-এ vd-1_user_verified.jsonl এখনও নেই; কোনো label বা gameplay evaluation তৈরি হয়নি। পরবর্তী নির্ভরযোগ্য ধাপ হলো user-এর হাতে gallery খুলে shortlist frame-গুলো review/save করা, তারপর JSONL import ও evaluation।
 
 ### M156: vd-1 review gallery পুনরায় চালু
 
 `tools/open_review_gallery.py --video data/input/videos/vd-1.mp4` সরাসরি চালিয়েছি। Script exit code `0` দিয়েছে, অর্থাৎ gallery export হয়েছে এবং Python browser launcher success return করেছে। `index.html` 7 Dec 2026-এ regenerate হয়েছে। Native UI pipe unavailable থাকায় browser window দৃশ্যমানভাবে যাচাই করা যায়নি। `data/annotations/vd-1_user_verified.jsonl` এখনও অনুপস্থিত—কোনো frame label/save হয়নি।
+
+### M157: workflow path formatting correction
+
+M155-এ annotation file path-এর আগে একটি vertical-tab control character ঢুকে পড়েছিল; ফলে `vd-1_user_verified.jsonl` ঠিকমতো দেখাচ্ছিল না। সেটি সঠিক path দিয়ে প্রতিস্থাপন করেছি। পুরো `WORKFLOW.md`-এ এখন আর ASCII control character নেই; `git diff --check` pass করেছে। Code, sample media, annotation data বা analysis ফল বদলায়নি।
