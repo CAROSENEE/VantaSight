@@ -315,10 +315,10 @@ def load_screenshot_presence_evaluation(
     if any(assets != asset_sets[0] for assets in asset_sets[1:]):
         raise ValueError(f"Screenshot presence thresholds do not cover the same assets in {path}")
     ordered_thresholds = sorted(thresholds)
-    for asset_id, candidate_counts in candidates_by_asset.items():
+    for row_asset_id, candidate_counts in candidates_by_asset.items():
         values = [candidate_counts[threshold] for threshold in ordered_thresholds]
         if any(later > earlier for earlier, later in zip(values, values[1:])):
-            raise ValueError(f"Screenshot candidate count increases at a higher threshold in {path}: {asset_id}")
+            raise ValueError(f"Screenshot candidate count increases at a higher threshold in {path}: {row_asset_id}")
     if len(set(source_hashes.values())) != len(source_hashes):
         raise ValueError(f"Screenshot presence CSV contains duplicate image contents in {path}")
     if len(inference_contexts) != 1:

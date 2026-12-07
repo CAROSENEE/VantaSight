@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         detector_evaluation = (
             load_detector_evaluation(
                 args.detector_evaluation.expanduser(), report["source"]["file_name"],
-                report["source"].get("source_sha256"),
+                expected_source_sha256,
             )
             if args.detector_evaluation
             else None
@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         pose_evaluation = (
             load_pose_evaluation(
                 args.pose_evaluation.expanduser(), report["source"]["file_name"],
-                report["source"].get("source_sha256"),
+                expected_source_sha256,
             )
             if args.pose_evaluation
             else None
@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
             load_screenshot_presence_evaluation(
                 args.screenshot_evaluation.expanduser(),
                 Path(report["source"]["file_name"]).stem,
-                report["source"].get("source_sha256"),
+                expected_source_sha256,
             )
             if args.screenshot_evaluation
             else None
@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         threshold_sweep = (
             load_threshold_sweep(
                 args.threshold_sweep.expanduser(), report["source"]["file_name"],
-                report["source"].get("source_sha256"),
+                expected_source_sha256,
             )
             if args.threshold_sweep
             else None
@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         iou_ap = (
             load_iou_average_precision(
                 args.iou_ap.expanduser(), report["source"]["file_name"],
-                report["source"].get("source_sha256"),
+                expected_source_sha256,
             )
             if args.iou_ap
             else None
