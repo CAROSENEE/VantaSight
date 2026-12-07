@@ -950,3 +950,7 @@ Windows UI automation pipe না থাকলেও installed Microsoft Edge-�
 ### M165: unverified assistant draft importer-এ আটকে দেওয়া
 
 Local assistant draft-টি 12-frame shortlist-সহ `import_review_annotations.py`-তে input দিয়েছি। Importer exit code `2` দিয়ে প্রথম row-তেই `Unreviewed annotation` error দেখিয়েছে; test output path তৈরি হয়নি। অর্থাৎ unverified assistant suggestion সরাসরি canonical annotation path-এ ঢোকেনি। এটি negative-path check; user-reviewed label import-এর positive path এখনো actual annotation file দিয়ে যাচাই করা বাকি।
+
+### M166: Edge-এ annotation gallery দৃশ্যমানভাবে খোলা
+
+Batch launcher চালালে Python/Tk handoff window সামনে এসেছে কি না নিশ্চিত হওয়া যায়নি। তাই generated local `index.html`-টি installed Microsoft Edge-এ `--new-window` দিয়ে সরাসরি খুলেছি। Windows process inspection-এ Edge-এর non-zero top-level window handle এবং `VantaSight Offline Frame Review ... Microsoft Edge` title পাওয়া গেছে; gallery window খোলা আছে। User-এর সামনে 12-frame review page আছে। এটি user label করেছেন এমন প্রমাণ নয়; frame review, save, export-এর জন্য user input এখনও বাকি.
