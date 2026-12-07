@@ -147,8 +147,10 @@ def main() -> int:
     root.title("VantaSight Review Gallery")
     root.geometry("640x220")
     root.resizable(False, False)
-    root.attributes("-topmost", False)
     root.deiconify()
+    root.lift()
+    root.attributes("-topmost", True)
+    root.after(1500, lambda: root.attributes("-topmost", False))
 
     content = ttk.Frame(root, padding=18)
     content.pack(fill="both", expand=True)

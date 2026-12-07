@@ -926,3 +926,7 @@ M155-এ annotation file path-এর আগে একটি vertical-tab control
 ### M160: offline-only input/control boundary audit
 
 `src` ও `tools`-এর Python, HTML, ও batch source-এ live capture, game-process/memory access, বা OS mouse/keyboard input-এর পরিচিত API pattern খুঁজে কোনো match পাওয়া যায়নি। `ImageFrame` ও `VideoReader` input path-কে local file হিসেবে `is_file()` দিয়ে যাচাই করে; video decoder-এ `cv2.VideoCapture(str(self.path))` ব্যবহার হয়, camera index নয়। Annotation UI-র mouse callback শুধু local frame-এ label box আঁকার কাজে। এটি source-code audit; runtime security test নয়।
+
+### M161: review handoff window সামনে আনা
+
+M158-এ gallery handoff window যোগ হয়েছিল, কিন্তু code-এ window deiconify করার সময় `-topmost` বন্ধ থাকত; browser foreground হলে handoff অদৃশ্য হতে পারত। এখন window সামনে তোলা হয়, তারপর 1.5 সেকেন্ড পরে topmost বন্ধ হয়—যাতে launch-এর সময় fallback দেখা যায় এবং পরে অন্য window ঢেকে না রাখে। `.venv`-এ module `py_compile`, CLI `--help`, ও `git diff --check` pass করেছে। Native UI access না থাকায় দৃশ্যমান আচরণ যাচাই বাকি।
