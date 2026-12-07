@@ -946,3 +946,7 @@ Windows UI automation pipe না থাকলেও installed Microsoft Edge-�
 ### M164: review gallery-র draft/manual provenance interaction যাচাই
 
 আলাদা disposable Edge profile-এ DevTools Protocol দিয়ে click flow চালিয়েছি। শুরুতে 0/12 saved ছিল; `Use draft status` চাপার পরও কোনো label save হয়নি। এরপর frame 540 save করলে `reviewed_manually: false`, `provisional_prefill_used: true`, এবং assistant review note ছিল। পরের frame-এ `N` button-টি reviewer-ই বেছে save করলে `reviewed_manually: true`, `provisional_prefill_used: false` হয়েছে। Mixed export action-এ “not ground truth” warning দেখা গেছে। এগুলো isolated browser storage-এ পরীক্ষা হয়েছে; canonical annotation file বা user-এর gallery storage বদলায়নি। UI logic-এর এই browser interaction pass করেছে, কিন্তু pointer দিয়ে canvas-এ box/region আঁকা, downloaded JSONL-কে importer দিয়ে validate করা এবং user desktop-এ visible window পরীক্ষা এখনো বাকি।
+
+### M165: unverified assistant draft importer-এ আটকে দেওয়া
+
+Local assistant draft-টি 12-frame shortlist-সহ `import_review_annotations.py`-তে input দিয়েছি। Importer exit code `2` দিয়ে প্রথম row-তেই `Unreviewed annotation` error দেখিয়েছে; test output path তৈরি হয়নি। অর্থাৎ unverified assistant suggestion সরাসরি canonical annotation path-এ ঢোকেনি। এটি negative-path check; user-reviewed label import-এর positive path এখনো actual annotation file দিয়ে যাচাই করা বাকি।
