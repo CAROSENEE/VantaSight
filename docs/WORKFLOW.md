@@ -2,7 +2,7 @@
 
 এটি VantaSight তৈরির ধাপে ধাপে কাজের তালিকা। প্রতিটি ধাপ শুরুর আগে কী করতে যাচ্ছি তা জানাব। ধাপ শেষ হলে কী বদলেছে, কেন দরকার, কীভাবে ব্যবহার করতে হবে এবং কোনো সীমাবদ্ধতা আছে কি না—সহজ ভাষায় বুঝিয়ে দেব। কোনো কাজ যাচাই করা না গেলে সেটিও পরিষ্কার করে বলব।
 
-**Annotation status (2026-11-25):** User নিশ্চিত করেছেন যে তিনি annotation window দেখেননি এবং কোনো video frame annotate করেননি। আগের OpenCV launch attempt-কে user-visible window বা completed annotation হিসেবে ধরা যাবে না; `vd-1_user_verified.jsonl` নেই। Local browser review gallery-তে ১২টি frame, opponent box, optional body-region point ও zoom controls প্রস্তুত, কিন্তু কোনো video label save/confirm হয়নি। তাই verified video ground truth বা video detector/pose accuracy metric নেই; annotation ও label-নির্ভর evaluation pending। আগের unverified provisional label ও derived local reports মুছে ফেলা হয়েছে।
+**সর্বশেষ annotation status (2026-12-09):** User আগে নিশ্চিত করেছেন যে OpenCV annotation window তিনি দেখেননি এবং কোনো video frame annotate করেননি। `vd-1_user_verified.jsonl` এখনও নেই। এখন Windows-এর `tools/start_vd1_annotation.bat` blank 12-frame browser gallery খোলে; Edge review window ও Tk handoff window দৃশ্যমান হওয়ার process handle যাচাই হয়েছে। Gallery manifest-এ 12টি frame, 0টি assistant suggestion, `labels_saved: false` নিশ্চিত করেছি—এটি নিজে থেকে label লেখে না। ঐচ্ছিক `tools/start_vd1_annotation_with_draft.bat` local unverified assistant draft দেখায়; সেটি ground truth নয়। কোনো verified video label, detector/pose metric, বা label-নির্ভর video evaluation নেই; manual review এখনও pending।
 
 ## প্রকল্পের লক্ষ্য
 
