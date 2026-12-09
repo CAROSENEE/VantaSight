@@ -11,13 +11,8 @@ if not exist "%PYTHON%" (
 )
 
 echo This compatibility launcher opens the local browser-based review gallery.
-echo Review vd-1.mp4 and save each frame yourself; assistant suggestions are unverified.
-set "PREFILL=reports\vd-1_assistant_visual_draft.jsonl"
-if exist "%PREFILL%" (
-    "%PYTHON%" "tools\open_review_gallery.py" --video "data\input\videos\vd-1.mp4" --prefill-jsonl "%PREFILL%"
-) else (
-    "%PYTHON%" "tools\open_review_gallery.py" --video "data\input\videos\vd-1.mp4"
-)
+echo Blank manual review: inspect each vd-1.mp4 frame and choose Y, N, or U yourself.
+"%PYTHON%" "tools\open_review_gallery.py" --video "data\input\videos\vd-1.mp4"
 if errorlevel 1 (
     echo.
     echo Review gallery could not be opened. Read the dialog or error above.

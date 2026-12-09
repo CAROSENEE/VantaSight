@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import re
 import shutil
 import subprocess
@@ -30,15 +31,17 @@ def _open_gallery_window(url: str, project_root: Path) -> bool:
             if not executable.is_file():
                 continue
             try:
-                subprocess.Popen(
-                    [str(executable), "--new-window", url],
-                    cwd=project_root,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
+                launch_result = ctypes.windll.shell32.ShellExecuteW(
+                    None,
+                    "open",
+                    str(executable),
+                    f'--new-window "{url}"',
+                    str(project_root),
+                    1,
                 )
-                return True
-            except OSError:
+                if launch_result > 32:
+                    return True
+            except (AttributeError, OSError):
                 continue
     return webbrowser.open(url, new=1)
 

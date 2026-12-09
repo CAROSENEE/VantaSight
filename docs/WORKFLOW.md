@@ -958,3 +958,7 @@ Batch launcher চালালে Python/Tk handoff window সামনে এ�
 ### M167: annotation launcher-এ নির্ভরযোগ্য browser window খোলা
 
 আগের `webbrowser.open()` request-এ gallery page render হলেও launcher চালানোর পর Windows-এ browser/Tk window handle দেখা যায়নি। `open_review_gallery.py`-তে Windows-এর জন্য installed Edge বা Chrome executable খুঁজে `--new-window` দিয়ে চালানোর ব্যবস্থা যোগ করেছি; executable না পাওয়া গেলে আগের default-browser fallback চলে। Updated batch launcher চালিয়ে Windows process inspection-এ **VantaSight Offline Frame Review** Edge window এবং **VantaSight Review Gallery** Tk handoff window—দুটোরই non-zero window handle পেয়েছি। `.venv`-এ Python `py_compile`, CLI `--help`, ও `git diff --check` pass করেছে। Window visible হওয়া যাচাই হয়েছে; user frame save করেছেন—এমন নয়, annotation JSONL এখনও নেই।
+
+### M168: ground-truth annotation-এর জন্য blank gallery-কে default করা
+
+Assistant suggestion একই screen-এ থাকলে manual reviewer-এর সিদ্ধান্তে bias আসতে পারে। তাই `tools/start_vd1_annotation.bat` এখন `--prefill-jsonl` ছাড়াই blank gallery খোলে; `tools/start_vd1_annotation_with_draft.bat` থাকলে তবেই unverified draft দেখায়। README-তে দুই mode ও তাদের provenance পার্থক্য ব্যাখ্যা করেছি। Blank launcher চালিয়ে manifest-এ 12টি frame, 0টি suggestion, `labels_saved: false`, এবং `suggestion_source: null` যাচাই করেছি। Edge review window ও Tk handoff window দুটিরই non-zero window handle পাওয়া গেছে। `.venv`-এ `py_compile`, CLI `--help`, ও `git diff --check` pass করেছে। Manual annotation এখনও বাকি।
