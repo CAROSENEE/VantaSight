@@ -14,6 +14,7 @@
     {"name": "minimap", "box_xyxy": [0, 0, 520, 450]},
     {"name": "scoreboard portraits", "box_xyxy": [600, 0, 1900, 125]},
     {"name": "kill feed", "box_xyxy": [1900, 100, 2560, 280]},
-    {"name": "stream webcam", "box_xyxy": [0, 620, 530, 960]}
+    {"name": "stream webcam", "box_xyxy": [0, 620, 530, 960]},
+    {"name": "lower-left broadcast inset", "box_xyxy": [170, 1280, 670, 1440]}
   ]
 }
