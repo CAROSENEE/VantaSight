@@ -962,3 +962,7 @@ Batch launcher চালালে Python/Tk handoff window সামনে এ�
 ### M168: ground-truth annotation-এর জন্য blank gallery-কে default করা
 
 Assistant suggestion একই screen-এ থাকলে manual reviewer-এর সিদ্ধান্তে bias আসতে পারে। তাই `tools/start_vd1_annotation.bat` এখন `--prefill-jsonl` ছাড়াই blank gallery খোলে; `tools/start_vd1_annotation_with_draft.bat` থাকলে তবেই unverified draft দেখায়। README-তে দুই mode ও তাদের provenance পার্থক্য ব্যাখ্যা করেছি। Blank launcher চালিয়ে manifest-এ 12টি frame, 0টি suggestion, `labels_saved: false`, এবং `suggestion_source: null` যাচাই করেছি। Edge review window ও Tk handoff window দুটিরই non-zero window handle পাওয়া গেছে। `.venv`-এ `py_compile`, CLI `--help`, ও `git diff --check` pass করেছে। Manual annotation এখনও বাকি।
+
+### M169: blank gallery-র visual render পরীক্ষা
+
+Assistant prefill ছাড়া `vd-1` gallery পুনরায় export করে isolated Edge profile-এ headless screenshot নিয়েছি। Screenshot-এ `0/12 frames saved`, `Y/N/U` controls, active-opponent box নির্দেশনা, body-region/zoom controls, frame timestamp ও footage preview দেখা গেছে; assistant suggestion banner বা draft-status control নেই। তাই blank review page browser engine-এ render হয়—এটি নিশ্চিত। Screenshot স্থানীয় `data/previews/`-এ আছে এবং Git-এ যোগ হয়নি। Headless render actual desktop interaction বা annotation/save/export সম্পন্ন হওয়ার প্রমাণ নয়; user-reviewed JSONL এখনও নেই।
