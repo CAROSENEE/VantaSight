@@ -1,32 +1,36 @@
-# VantaSight | Offline FPS Gameplay Analytics
+# VantaSight
 
-LinkedIn post draft
+## Offline FPS Gameplay Analytics Research Prototype
 
-Can a computer-vision model tell what is actually visible in an FPS frame—and how do we know when it gets that wrong?
+Can a computer-vision model tell the difference between an in-game opponent, a first-person arm, and a streamer webcam?
 
-I’m building **VantaSight**, an offline research prototype for analyzing recorded FPS gameplay. The current work is focused on making the analysis inspectable and repeatable:
+That question is behind **VantaSight**, an offline research prototype I’m building to analyze recorded Valorant footage.
 
-- Load recorded video and inspect its dimensions, frame rate, and duration.
-- Sample frames at a rate based on the source video’s FPS.
-- Run a baseline person detector and short-term tracker on recorded footage.
-- Review gameplay screenshots with source-image checks and compare model results with labels.
-- Keep evaluation reports and the analysis dashboard explicit about their sampling settings and limitations.
-- Carry annotation provenance into dashboard summaries and bind detector evaluations to the exact source-video fingerprint, so exploratory labels are not presented as verified and a report is not silently matched to a different clip.
+The first experiments showed why this problem is harder than drawing boxes around people. A general-purpose person detector can find an opponent in one frame, mistake a weapon or arm for a person in another, and miss a small, distant character. A stream overlay can also contain a real person who is not part of the game scene. The model’s output is only a candidate; context and careful human review still matter.
 
-The current evidence is deliberately modest: a two-screenshot presence pilot is useful for exploring the workflow, but it is far too small to establish gameplay accuracy. Video-level labels are still pending, so I’m not claiming enemy-identification accuracy, reliable tracking, or aim-performance results.
+So far, VantaSight can:
 
-Next, I’m working toward a carefully reviewed set of video frames, then I can measure missed detections and false positives—including how target size affects detection—against those labels.
+- Read recorded video metadata and extract selected frames.
+- Run a baseline person-candidate detector and experimental body-region estimation.
+- Associate detections across sampled frames with temporary track IDs.
+- Measure geometric distance from a crosshair reference and export analysis reports.
+- Compare outputs with screenshot labels while preserving whether labels were manually reviewed.
+- Prepare a blank, offline review gallery so video labels are added only through explicit human review.
 
-VantaSight is for offline analysis of recorded footage. It does not control the game, move the mouse, fire, or provide live gameplay assistance.
+The evidence is still early. The screenshot pilot contains only two labeled images, and the 12-frame video review set has not yet been labeled. I’m not claiming validated enemy detection, reliable tracking, headshot accuracy, or aim-performance results. The next meaningful milestone is a manually reviewed video sample, including frames with no visible opponent and small, distant opponents, followed by measured false positives and missed detections.
 
-What would you want to see in a transparent evaluation of a computer-vision system for gameplay footage?
+VantaSight analyzes recorded footage offline. It does not read game memory, control the game, move the mouse, fire, or provide live gameplay assistance.
 
-#ComputerVision #OpenSource #MachineLearning #GameAnalytics #Python
+I’m building this as a learning and evaluation project: make the model’s mistakes visible, record the limits, and measure performance against human-reviewed examples before making stronger claims.
 
-## Images to attach
+What would you include in a fair evaluation of computer vision on gameplay footage?
 
-1. **Primary image:** a side-by-side pair using `docs/assets/ss-1_candidate_preview.jpg` and `docs/assets/ss-2_candidate_preview.jpg`. Caption it “Visible in-world opponent” / “No visible in-world opponent.” These illustrate the screenshot-presence pilot only; they are not proof of video accuracy.
-2. **Optional second image:** a dashboard screenshot showing the VantaSight title and the source video’s sampling metadata. Capture it locally from the dashboard; blur player names and any account identifiers before posting.
-3. **Optional third image:** a review-gallery frame with the review controls visible, clearly showing that video labels are awaiting review. Do not present blank/unreviewed frames as completed annotations.
+#ComputerVision #OpenSource #MachineLearning #GameAnalytics #Python #Valorant
 
-Use the two supplied gameplay screenshots only after checking that visible player names, match details, and account identifiers are acceptable to share. Crop or blur them if needed. Do not upload a video clip unless you intend that full clip to be public.
+## Suggested images
+
+1. **Best primary image:** a two-panel comparison using `docs/assets/ss-1_candidate_preview.jpg` and `docs/assets/ss-2_candidate_preview.jpg`. Caption the panels “Candidate overlaps an in-world opponent” and “False candidate overlaps a first-person arm/weapon.” Add a small note that this is a two-image pilot, not an accuracy claim.
+2. **Optional:** a dashboard screenshot with the VantaSight title and sampling metadata visible. Blur player names, match identifiers, and account details before sharing.
+3. **Optional:** a screenshot of the blank review gallery showing the manual review controls and pending status. Describe it as a review tool, not as completed video annotations.
+
+Before posting, inspect every image for player names, match details, account identifiers, and any private information. Do not attach a full gameplay video unless you want that entire recording to be public. The tracked preview assets already hide the webcam inset in the video example; keep that treatment if you create another public screenshot.
