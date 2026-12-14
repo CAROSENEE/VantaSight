@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 from pathlib import Path
 
 from vantasight.analytics import (
@@ -16,7 +15,10 @@ from vantasight.analytics import (
     validate_annotation_coverage,
     validated_opponent_boxes,
 )
-from vantasight.analytics.exclusion_region_provenance import exclusion_region_provenance
+from vantasight.analytics.exclusion_region_provenance import (
+    exclusion_region_csv_fields,
+    exclusion_region_provenance,
+)
 from vantasight.cli import _load_excluded_regions
 from vantasight.input import VideoReader, file_sha256, verify_frame_fingerprint
 from vantasight.vision import TorchvisionPersonDetector
@@ -129,11 +131,7 @@ def main() -> int:
                         "device": str(detector.device),
                         "max_side": args.max_side,
                         "preserve_source_resolution": args.preserve_source_resolution,
-                        "regions_file_name": regions_metadata["regions_file_name"],
-                        "regions_file_sha256": regions_metadata["regions_file_sha256"] or "",
-                        "excluded_regions_xyxy": json.dumps(
-                            regions_metadata["excluded_regions_xyxy"], separators=(",", ":")
-                        ),
+                        **exclusion_region_csv_fields(regions_metadata),
                     }
                 )
 

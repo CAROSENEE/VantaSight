@@ -15,6 +15,11 @@ from vantasight.analytics import (
     summarize_distribution,
     write_tracking_report,
 )
+from vantasight.analytics.exclusion_region_provenance import (
+    exclusion_region_csv_fields,
+    exclusion_region_provenance,
+    verify_exclusion_region_config_unchanged,
+)
 from vantasight.cli import IMAGE_SUFFIXES, _load_excluded_regions, _parse_point
 from vantasight.input import file_sha256, load_image
 from vantasight.vision import TorchvisionBodyRegionEstimator, TorchvisionPersonDetector
@@ -64,7 +69,9 @@ def main() -> int:
         image = load_image(image_path)
         height, width = image.pixels.shape[:2]
         source_sha256 = file_sha256(image.path)
-        excluded_regions = _load_excluded_regions(args.regions_file.expanduser(), image.path.name)
+        regions_file = args.regions_file.expanduser()
+        excluded_regions = _load_excluded_regions(regions_file, image.path.name)
+        regions_metadata = exclusion_region_provenance(regions_file, excluded_regions)
         detector = TorchvisionPersonDetector(
             confidence_threshold=args.confidence_threshold,
             device=args.device,
@@ -171,6 +178,7 @@ def main() -> int:
                     "center_y": (y1 + y2) / 2,
                     "velocity_x_px_per_s": "",
                     "velocity_y_px_per_s": "",
+                    **exclusion_region_csv_fields(regions_metadata),
                 }
             )
         if not detections:
@@ -180,12 +188,16 @@ def main() -> int:
                     "frame_index": 0,
                     "timestamp_seconds": "0.000000",
                     "frame_detection_count": 0,
+                    **exclusion_region_csv_fields(regions_metadata),
                 }
             )
 
         elapsed = time.perf_counter() - started_at
         if file_sha256(image.path) != source_sha256:
             raise RuntimeError("Source screenshot changed during analysis; refusing to write a mismatched report")
+        verify_exclusion_region_config_unchanged(
+            regions_file, regions_metadata, operation="image analysis"
+        )
         report = {
             "schema_version": 1,
             "analysis_type": "offline_single_image_person_candidate_analysis",
@@ -214,6 +226,9 @@ def main() -> int:
                 "crosshair_xy": list(reference_xy) if reference_xy else None,
                 "keypoint_score_threshold": args.keypoint_score_threshold,
                 "pose_match_iou_threshold": args.pose_match_iou_threshold,
+                "regions_file_name": regions_metadata["regions_file_name"],
+                "regions_file_sha256": regions_metadata["regions_file_sha256"],
+                "excluded_regions_xyxy": regions_metadata["excluded_regions_xyxy"],
             },
             "summary": {
                 "sampled_frames": 1,
@@ -244,6 +259,7 @@ def main() -> int:
                 "video", "frame_index", "timestamp_seconds", "frame_detection_count", "track_id",
                 "class_name", "confidence", "x1", "y1", "x2", "y2", "center_x", "center_y",
                 "velocity_x_px_per_s", "velocity_y_px_per_s",
+                "regions_file_name", "regions_file_sha256", "excluded_regions_xyxy",
             ]
             writer = csv.DictWriter(destination, fieldnames=fieldnames)
             writer.writeheader()

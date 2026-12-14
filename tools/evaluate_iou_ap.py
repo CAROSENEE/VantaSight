@@ -14,6 +14,11 @@ from vantasight.analytics import (
     validate_annotation_coverage,
     validated_opponent_boxes,
 )
+from vantasight.analytics.exclusion_region_provenance import (
+    exclusion_region_csv_fields,
+    exclusion_region_provenance,
+    verify_exclusion_region_config_unchanged,
+)
 from vantasight.cli import _load_excluded_regions
 from vantasight.input import VideoReader, file_sha256, verify_frame_fingerprint
 from vantasight.vision import TorchvisionPersonDetector
@@ -63,7 +68,9 @@ def main() -> int:
         )
         if args.expected_frames is not None:
             validate_annotation_coverage(records, args.expected_frames)
-        regions = _load_excluded_regions(args.regions_file.expanduser(), video.name)
+        regions_file = args.regions_file.expanduser()
+        regions = _load_excluded_regions(regions_file, video.name)
+        regions_metadata = exclusion_region_provenance(regions_file, regions)
         detector = TorchvisionPersonDetector(
             confidence_threshold=0.0,
             device=args.device,
@@ -95,6 +102,9 @@ def main() -> int:
             raise ValueError("No scored frames remain after excluding uncertain annotations")
         if file_sha256(video) != source_sha256:
             raise RuntimeError("Source video changed during evaluation; refusing to write a mismatched report")
+        verify_exclusion_region_config_unchanged(
+            regions_file, regions_metadata, operation="IoU/AP evaluation"
+        )
 
         average_precisions = [
             evaluate_average_precision(samples, threshold) for threshold in args.iou_thresholds
@@ -116,6 +126,7 @@ def main() -> int:
             "mean_ap_over_reported_iou_thresholds", "label_provenance", "unreviewed_scored_frames",
             "model_architecture", "model_weights", "confidence_floor", "max_side", "device",
             "preserve_source_resolution", "source_sha256", "excluded_region_count", "ap_method",
+            "regions_file_name", "regions_file_sha256", "excluded_regions_xyxy",
         ]
         with output.open("w", newline="", encoding="utf-8") as destination:
             writer = csv.DictWriter(destination, fieldnames=fields)
@@ -141,6 +152,7 @@ def main() -> int:
                     "source_sha256": source_sha256,
                     "device": str(detector.device),
                     "excluded_region_count": len(regions),
+                    **exclusion_region_csv_fields(regions_metadata),
                     "ap_method": "101_point_interpolated_greedy_one_to_one",
                 })
 

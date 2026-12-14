@@ -13,6 +13,11 @@ from vantasight.analytics import (
     compare_body_region_points,
     summarize_region_localizations,
 )
+from vantasight.analytics.exclusion_region_provenance import (
+    exclusion_region_csv_fields,
+    exclusion_region_provenance,
+    verify_exclusion_region_config_unchanged,
+)
 from vantasight.cli import _load_excluded_regions
 from vantasight.input import VideoReader, file_sha256, verify_frame_fingerprint
 from vantasight.vision.body_region_estimator import TorchvisionBodyRegionEstimator
@@ -121,7 +126,9 @@ def main() -> int:
         records = _load_region_annotations(
             args.annotations.expanduser(), video.name, allow_unreviewed=args.allow_unreviewed_labels
         )
-        regions = _load_excluded_regions(args.regions_file.expanduser(), video.name)
+        regions_file = args.regions_file.expanduser()
+        regions = _load_excluded_regions(regions_file, video.name)
+        regions_metadata = exclusion_region_provenance(regions_file, regions)
         estimator = TorchvisionBodyRegionEstimator(
             device=args.device,
             max_size=args.max_side,
@@ -184,11 +191,15 @@ def main() -> int:
                                 "device": str(estimator.device),
                                 "max_side": args.max_side,
                                 "preserve_source_resolution": args.preserve_source_resolution,
+                                **exclusion_region_csv_fields(regions_metadata),
                             }
                         )
 
         if file_sha256(video) != source_sha256:
             raise ValueError("Source video changed during pose evaluation; no CSV was written")
+        verify_exclusion_region_config_unchanged(
+            regions_file, regions_metadata, operation="pose evaluation"
+        )
 
         output = args.output.expanduser()
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -198,6 +209,7 @@ def main() -> int:
             "ground_truth_x", "ground_truth_y", "estimate_x", "estimate_y", "error_pixels", "error_normalized",
             "pose_iou_threshold", "keypoint_score_threshold",
             "device", "max_side", "preserve_source_resolution",
+            "regions_file_name", "regions_file_sha256", "excluded_regions_xyxy",
         ]
         with output.open("w", newline="", encoding="utf-8") as destination:
             writer = csv.DictWriter(destination, fieldnames=fields)

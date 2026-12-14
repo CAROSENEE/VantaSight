@@ -9,6 +9,11 @@ from pathlib import Path
 import re
 
 from vantasight.analytics import PresenceCounts, calculate_presence_metrics
+from vantasight.analytics.exclusion_region_provenance import (
+    exclusion_region_csv_fields,
+    exclusion_region_provenance,
+    verify_exclusion_region_config_unchanged,
+)
 from vantasight.cli import IMAGE_SUFFIXES, _load_excluded_regions
 from vantasight.input import file_sha256, load_image
 from vantasight.vision import TorchvisionPersonDetector
@@ -76,7 +81,9 @@ def main() -> int:
             raise ValueError("Labels CSV contains no screenshot rows")
 
         validated_records: list[
-            tuple[str, bool, Path, str, tuple[tuple[int, int, int, int], ...]]
+            tuple[
+                str, bool, Path, str, tuple[tuple[int, int, int, int], ...], dict[str, object]
+            ]
         ] = []
         seen_ids: set[str] = set()
         seen_source_hashes: dict[str, str] = {}
@@ -117,7 +124,10 @@ def main() -> int:
                 )
             seen_source_hashes[source_sha256] = asset_id
             exclusions = _load_excluded_regions(regions_path, image_path.name)
-            validated_records.append((asset_id, visible, image_path, source_sha256, exclusions))
+            regions_metadata = exclusion_region_provenance(regions_path, exclusions)
+            validated_records.append(
+                (asset_id, visible, image_path, source_sha256, exclusions, regions_metadata)
+            )
 
         detector = TorchvisionPersonDetector(
             confidence_threshold=min(thresholds),
@@ -128,7 +138,7 @@ def main() -> int:
         )
         rows: list[dict] = []
         counts_by_threshold = {threshold: [0, 0, 0, 0] for threshold in thresholds}
-        for asset_id, visible, image_path, source_sha256, exclusions in validated_records:
+        for asset_id, visible, image_path, source_sha256, exclusions, regions_metadata in validated_records:
             image = load_image(image_path)
             height, width = image.pixels.shape[:2]
             if file_sha256(image_path) != source_sha256:
@@ -163,9 +173,17 @@ def main() -> int:
                         "device": str(detector.device),
                         "max_side": args.max_side,
                         "preserve_source_resolution": args.preserve_source_resolution,
+                        **exclusion_region_csv_fields(regions_metadata),
                     }
                 )
 
+        verify_exclusion_region_config_unchanged(
+            regions_path,
+            exclusion_region_provenance(
+                regions_path, validated_records[0][4]
+            ),
+            operation="screenshot-presence evaluation",
+        )
         output.parent.mkdir(parents=True, exist_ok=True)
         with output.open("w", newline="", encoding="utf-8") as destination:
             fieldnames = list(rows[0])
