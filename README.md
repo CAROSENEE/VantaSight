@@ -296,7 +296,7 @@ The optional COCO Keypoint R-CNN experiment can be run on a screenshot or one se
 python -m vantasight "data/input/videos/vd-1.mp4" --frame-index 3000 --estimate-body-regions --max-side 1920
 ```
 
-It draws visible keypoints and coarse head/chest/lower-torso/leg centers to `data/previews/`. These are geometric estimates from COCO pose keypoints, not Valorant-trained anatomy labels. TorchVision's keypoint heatmap response is a raw score, not a probability or calibrated confidence; missing regions remain unreported. See [the model card](docs/MODEL_CARDS.md).
+It draws visible keypoints and coarse head/chest/lower-torso/leg centers to `data/previews/`. These are geometric estimates from COCO pose keypoints, not Valorant-trained anatomy labels. TorchVision's keypoint heatmap response is a raw score, not a probability or calibrated confidence; missing regions remain unreported. A one-frame `vd-1` experiment showed pose keypoints on both a small in-world character and a first-person arm/weapon false candidate, so pose availability is not a reliable candidate filter. See [the model card](docs/MODEL_CARDS.md).
 
 Measure alignment from the frame-center reference, or configure one in source-image pixels. The standalone screenshot analyzer accepts the same optional reference:
 

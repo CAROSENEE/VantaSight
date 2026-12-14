@@ -29,7 +29,7 @@ Sources:
 - **Model size:** 59,137,258 parameters, 137.42 GFLOPS, and a 226.1 MB checkpoint according to TorchVision.
 - **Code license and weight caveat:** TorchVision is BSD-3-Clause. COCO-derived weights may carry additional dataset terms; see the COCO note above before redistributing the checkpoint. VantaSight does not commit weights.
 - **Score interpretation:** TorchVision returns the heatmap value at each selected keypoint location. It is a raw response, not a calibrated probability. VantaSight labels it `heatmap_score` and does not display it as confidence.
-- **Known limitations:** COCO pose examples are ordinary photographs. Small or stylized game characters, animation, occlusion, and effects may produce missing or incorrect keypoints. Low-scoring and absent points must remain uncertain; never fill them with guessed coordinates.
+- **Known limitations:** COCO pose examples are ordinary photographs. Small or stylized game characters, animation, occlusion, and effects may produce missing or incorrect keypoints. In one exploratory `vd-1` frame (3210), the model returned 17 keypoints on a small in-world character and 11 keypoints on a first-person arm/weapon candidate; it also produced apparent head/leg estimates for the arm/weapon. This one frame shows that keypoint count or region availability cannot safely be used to filter person candidates. Low-scoring and absent points must remain uncertain; never fill them with guessed coordinates. The observation is not a validation result.
 
 Sources:
 
