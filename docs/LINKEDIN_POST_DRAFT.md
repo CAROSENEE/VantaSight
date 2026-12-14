@@ -17,7 +17,7 @@ So far, VantaSight can:
 - Compare outputs with screenshot labels while preserving whether labels were manually reviewed.
 - Prepare a blank, offline review gallery so video labels are added only through explicit human review.
 
-The evidence is still early. The screenshot pilot contains only two labeled images, and the 12-frame video review set has not yet been labeled. I’m not claiming validated enemy detection, reliable tracking, headshot accuracy, or aim-performance results. The next meaningful milestone is a manually reviewed video sample, including frames with no visible opponent and small, distant opponents, followed by measured false positives and missed detections.
+The evidence is still early. The screenshot pilot contains only two labeled images. A 12-frame video set has local assistant visual suggestions, but none has been confirmed by a human reviewer; an exploratory detector run on those provisional suggestions is not an accuracy benchmark. I’m not claiming validated enemy detection, reliable tracking, headshot accuracy, or aim-performance results. The next meaningful milestone is a manually reviewed video sample, including frames with no visible opponent and small, distant opponents, followed by measured false positives and missed detections.
 
 VantaSight analyzes recorded footage offline. It does not read game memory, control the game, move the mouse, fire, or provide live gameplay assistance.
 
