@@ -19,6 +19,7 @@ from vantasight.analytics import (
     summarize_distribution,
     write_tracking_report,
 )
+from vantasight.analytics.exclusion_region_provenance import exclusion_region_provenance
 from vantasight.input import VideoReader, file_sha256
 from vantasight.input.sampling import frame_step_for_sample_rate
 from vantasight.tracking import IoUTracker
@@ -104,7 +105,9 @@ def main() -> int:
         parser.error("--output and --json-output must use different file paths")
     try:
         source_sha256 = file_sha256(video)
-        regions = _load_excluded_regions(args.regions_file.expanduser(), video.name)
+        regions_file = args.regions_file.expanduser()
+        regions = _load_excluded_regions(regions_file, video.name)
+        regions_metadata = exclusion_region_provenance(regions_file, regions)
         detector = TorchvisionPersonDetector(
             confidence_threshold=args.confidence_threshold,
             device=args.device,
@@ -311,6 +314,9 @@ def main() -> int:
         )
         if file_sha256(video) != source_sha256:
             raise RuntimeError("Source video changed during analysis; refusing to write a mismatched report")
+        current_regions_metadata = exclusion_region_provenance(regions_file, regions)
+        if current_regions_metadata["regions_file_sha256"] != regions_metadata["regions_file_sha256"]:
+            raise RuntimeError("Exclusion-region config changed during analysis; refusing to write a mismatched report")
         report = {
             "schema_version": 1,
             "analysis_type": "offline_sampled_person_candidate_tracking",
@@ -345,6 +351,9 @@ def main() -> int:
                 "crosshair_xy": list(reference_xy) if args.measure_alignment else None,
                 "keypoint_score_threshold": args.keypoint_score_threshold,
                 "pose_match_iou_threshold": args.pose_match_iou_threshold,
+                "regions_file_name": regions_metadata["regions_file_name"],
+                "regions_file_sha256": regions_metadata["regions_file_sha256"],
+                "excluded_regions_xyxy": regions_metadata["excluded_regions_xyxy"],
             },
             "summary": {
                 "sampled_frames": sampled_frames,

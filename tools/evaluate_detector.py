@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 from pathlib import Path
 
 from vantasight.analytics import (
@@ -15,6 +16,7 @@ from vantasight.analytics import (
     validate_annotation_coverage,
     validated_opponent_boxes,
 )
+from vantasight.analytics.exclusion_region_provenance import exclusion_region_provenance
 from vantasight.cli import _load_excluded_regions
 from vantasight.input import VideoReader, file_sha256, verify_frame_fingerprint
 from vantasight.vision import TorchvisionPersonDetector
@@ -78,7 +80,9 @@ def main() -> int:
         records = _read_annotations(annotation_path, video.name, allow_unreviewed=args.allow_unreviewed_labels)
         if args.expected_frames is not None:
             validate_annotation_coverage(records, args.expected_frames)
-        regions = _load_excluded_regions(args.regions_file, video.name)
+        regions_file = args.regions_file.expanduser()
+        regions = _load_excluded_regions(regions_file, video.name)
+        regions_metadata = exclusion_region_provenance(regions_file, regions)
         detector = TorchvisionPersonDetector(
             confidence_threshold=args.confidence_threshold,
             device=args.device,
@@ -125,11 +129,19 @@ def main() -> int:
                         "device": str(detector.device),
                         "max_side": args.max_side,
                         "preserve_source_resolution": args.preserve_source_resolution,
+                        "regions_file_name": regions_metadata["regions_file_name"],
+                        "regions_file_sha256": regions_metadata["regions_file_sha256"] or "",
+                        "excluded_regions_xyxy": json.dumps(
+                            regions_metadata["excluded_regions_xyxy"], separators=(",", ":")
+                        ),
                     }
                 )
 
         if file_sha256(video) != initial_source_sha256:
             raise RuntimeError("Source video changed during detector evaluation; refusing to write the report")
+        current_regions_metadata = exclusion_region_provenance(regions_file, regions)
+        if current_regions_metadata["regions_file_sha256"] != regions_metadata["regions_file_sha256"]:
+            raise RuntimeError("Exclusion-region config changed during detector evaluation; refusing to write the report")
 
         output.parent.mkdir(parents=True, exist_ok=True)
         fieldnames = [
@@ -138,6 +150,7 @@ def main() -> int:
             "predicted_boxes", "true_positives", "false_positives", "false_negatives",
             "confidence_threshold", "iou_threshold",
             "device", "max_side", "preserve_source_resolution",
+            "regions_file_name", "regions_file_sha256", "excluded_regions_xyxy",
         ]
         with output.open("w", newline="", encoding="utf-8") as destination:
             writer = csv.DictWriter(destination, fieldnames=fieldnames)
