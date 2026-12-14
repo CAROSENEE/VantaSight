@@ -9,10 +9,31 @@ import numpy as np
 from vantasight.vision.person_detector import Detection
 
 
-def render_detections(image_bgr: np.ndarray, detections: Sequence[Detection]) -> np.ndarray:
-    """Draw candidate boxes without changing the source image or claiming enemy identity."""
+def render_detections(
+    image_bgr: np.ndarray,
+    detections: Sequence[Detection],
+    excluded_regions: Sequence[tuple[int, int, int, int]] = (),
+) -> np.ndarray:
+    """Draw candidate boxes and optional excluded regions on a copy of the image."""
 
     rendered = image_bgr.copy()
+    if excluded_regions:
+        overlay = rendered.copy()
+        for x1, y1, x2, y2 in excluded_regions:
+            cv2.rectangle(overlay, (x1, y1), (x2, y2), (20, 20, 190), -1)
+        rendered = cv2.addWeighted(overlay, 0.14, rendered, 0.86, 0)
+        for index, (x1, y1, x2, y2) in enumerate(excluded_regions, start=1):
+            cv2.rectangle(rendered, (x1, y1), (x2, y2), (40, 80, 240), 2)
+            cv2.putText(
+                rendered,
+                f"excluded region {index}",
+                (x1 + 4, min(rendered.shape[0] - 6, max(18, y1 + 20))),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.55,
+                (40, 80, 240),
+                2,
+                cv2.LINE_AA,
+            )
     for detection in detections:
         x1, y1, x2, y2 = detection.box_xyxy
         cv2.rectangle(rendered, (x1, y1), (x2, y2), (50, 220, 80), 2)

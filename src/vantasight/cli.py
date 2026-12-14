@@ -60,6 +60,7 @@ def _detect_and_save(
         excluded_regions=(*configured_regions, *(args.exclude_region or ())),
         preserve_source_resolution=args.preserve_source_resolution,
     )
+    excluded_regions = (*configured_regions, *(args.exclude_region or ()))
     detections = detector.detect(pixels)
     print(f"Device: {detector.device}")
     print("Class: COCO person candidates (not enemy/team identity)")
@@ -69,7 +70,7 @@ def _detect_and_save(
             f"  {item.class_name} confidence={item.confidence:.3f} "
             f"box={item.box_xyxy}"
         )
-    annotated = render_detections(pixels, detections)
+    annotated = render_detections(pixels, detections, excluded_regions=excluded_regions)
     saved_path = save_annotated_image(annotated, output_path)
     print(f"Annotated preview: {saved_path}")
 
