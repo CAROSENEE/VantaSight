@@ -984,3 +984,7 @@ Local `reports/vd-1_assistant_visual_draft.jsonl`-এর 12টি source-frame f
 ### M173: first-person false candidate-এ pose model পরীক্ষা
 
 Detector-এ রয়ে যাওয়া frame 3210 candidate-গুলোতে `--estimate-body-regions --measure-alignment` চালিয়েছি। COCO Keypoint R-CNN ছোট in-world character-এ 17টি keypoint এবং first-person arm/weapon candidate-এ 11টি keypoint দিয়েছে; দ্বিতীয় candidate-এও model head ও leg estimate তৈরি করেছে। Region heatmap score-গুলো raw response, confidence নয়। `data/previews/vd-1_frame_003210_pose_experiment.png`-এ দুই candidate-ই দেখা যায়। এই এক frame-এর exploratory ফল বলছে keypoint count বা region availability দিয়ে false positive নির্ভরযোগ্যভাবে বাদ দেওয়া যাবে না; এমন filter ছোট বা stylized opponent-ও হারাতে পারে। Preview local ও Git-ignored, আর কোনো pose/body-region accuracy দাবি করা হচ্ছে না।
+
+### M174: ছোট character candidate বনাম confidence cutoff
+
+একই frame 3210-এ detector confidence `0.25`-এ small in-world character candidate `0.262` এবং arm/weapon candidate `0.946` confidence-এ ছিল। Cutoff `0.30` করলে character candidate বাদ পড়ে, arm/weapon candidate থেকে যায়। `data/previews/vd-1_frame_003210_threshold_030.png`-এ একটিমাত্র green box দেখা যায়। এটি এক-frame observation; label assistant visual draft থেকে, তাই threshold recommendation নয়। তবে confidence cutoff বাড়ালেই arm/weapon false positive সমাধান হবে—এই ধারণা সমর্থিত নয়; ছোট target miss হওয়ার ঝুঁকি সরাসরি দেখা গেছে।
