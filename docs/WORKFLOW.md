@@ -1036,3 +1036,7 @@ Reassociation output আগের report-এর detector throughput/latency 그�
 ### M186: screenshot pilot-এ inference resolution sensitivity
 
 একই user-labeled `ss-1`/`ss-2`, confidence threshold `0.25`, exclusion-region config ও CUDA device দিয়ে দুইটি evaluator run করেছি। Default TorchVision resize-এ `TP=1, FP=1, TN=0, FN=0`; original 1917×1073/1070 input resolution রাখলে `TP=0, FP=1, TN=0, FN=1`। Source-resolution run-এ positive `ss-1`-এ candidate ছিল না; negative `ss-2`-এ এক candidate-এর confidence `0.364982`। Default run-এ দুইটিতেই candidate এসেছে। ফলে এই দুই screenshot-এ preprocessing বদলালে prediction বদলায়; sample খুব ছোট বলে কোনো resolution, threshold, calibration বা gameplay performance সুপারিশ করা যায় না। দুই output local `reports/` folder-এ, Git-ignored।
+
+### M187: দুই screenshot-এ confidence sweep-এর resolution তুলনা
+
+একই labels/config দিয়ে cutoff `0.05`–`0.95` sweep করেছি; model প্রতি image একবার চালানো হয়েছে। Default preprocessing-এ `ss-1`-এর সর্বোচ্চ candidate score `0.286332`, `ss-2`-এর `0.255909`; তাই এই দুই sample-এ `0.255909 < cutoff <= 0.286332` হলে binary presence দুটিই মেলে. Source-resolution mode-এ score ordering উল্টো: positive `ss-1` `0.193373`, negative `ss-2` `0.364982`; কোনো common cutoff দুই label-ই ঠিক করতে পারে না. এটি preprocessing-sensitive candidate output-এর আরেকটি প্রমাণ; `n=2`-এ পাওয়া cutoff-কে tune বা recommend করা যাবে না, এবং default setting বদলাইনি. দুইটি 22-row sweep report local `reports/`-এ আছে, Git-ignored।
