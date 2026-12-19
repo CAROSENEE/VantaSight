@@ -1004,3 +1004,7 @@ Threshold sweep, IoU/AP, pose-region, screenshot-presence ও single-image analy
 ### M178: screenshot report-এ এক config version নিশ্চিত করা
 
 একাধিক screenshot label validate করার সময় region config মাঝপথে বদলালে আগের implementation-এ আলাদা config version-এর bounds একই CSV-তে মিশে যেতে পারত। এখন validation শুরুর hash সংরক্ষণ হয়, প্রতিটি screenshot-এর effective exclusion region পড়ার পর hash মেলে কি না যাচাই হয়, এবং report লেখার আগে config পুনরায় যাচাই হয়। দুইটি user-labeled screenshot-এ evaluator runtime-এ চালিয়ে CSV-তে একই config hash ও প্রতিটি ছবির নিজস্ব exclusion box তালিকা পেয়েছি। Pilot metric আগের মতো `TP=1, FP=1, TN=0, FN=0`; মাত্র দুইটি screenshot হওয়ায় এটি সাধারণ detector accuracy নয়।
+
+### M179: numbered dataset ও annotation readiness audit
+
+`tools/audit_dataset.py` যোগ করেছি, যাতে নতুন `vd-N`/`ss-N` file এলে কোন source আছে, sequence gap আছে কি না, screenshot label-এর SHA-256 মেলে কি না, video metadata কী এবং canonical annotation/gallery কোন অবস্থায় আছে—একটি read-only command-এ দেখা যায়। `--json` machine-readable inventory দেয়। বর্তমান repo-তে runtime output: 1 video (`vd-1`, 2560×1440, 120 FPS, 59.0s), 2 screenshot, 12-frame gallery যার source hash মেলে, `ss-1`/`ss-2` presence fingerprint valid, কিন্তু `vd-1_user_verified.jsonl` নেই। Command কোনো label/media পরিবর্তন করে না; video annotation থাকলেও importer-এর shortlist/frame-fingerprint validation প্রয়োজন।

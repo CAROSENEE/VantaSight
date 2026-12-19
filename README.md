@@ -80,6 +80,17 @@ The command reports image dimensions or video dimensions, FPS, duration, and fra
 - Keep the IDs you assign in the filenames: `vd-1.mp4`, `vd-2.mp4`, `ss-1.png`, `ss-2.jpg`, and so on. Video IDs (`vd-N`) and screenshot IDs (`ss-N`) each have their own sequence. Preview filenames retain the video ID, for example `vd-1_frame_000120.png`.
 - Other files in these input folders are ignored by Git. Numbered source screenshots (`ss-N.png`, `.jpg`, `.jpeg`, `.bmp`, or `.webp`) and videos (`vd-N.mp4`) are eligible for normal Git commits; MP4 files use Git LFS. Check `git status --short` and stage only media you intend to publish. Generated previews remain ignored by default.
 
+## Audit the local dataset
+
+Before labeling or evaluating, summarize numbered inputs, source fingerprints, screenshot-presence labels, review-gallery freshness, and canonical video-annotation readiness:
+
+```powershell
+python tools/audit_dataset.py
+python tools/audit_dataset.py --json
+```
+
+The audit reads local files and prints a report; it does not create labels or modify media. Screenshot labels are checked against their image SHA-256. A video annotation file shown as present still needs the importer/evaluator's full frame-fingerprint and shortlist validation before use.
+
 ## Save a frame preview
 
 Extract a zero-based frame index from a video. By default, the preview is saved under `data/previews/`:
