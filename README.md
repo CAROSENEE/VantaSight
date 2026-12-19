@@ -122,7 +122,7 @@ See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the step-by-step roadmap, current p
 
 ## Manually label opponent boxes
 
-Use the local annotation tool to create review labels for selected recorded-video frames. First create a time-spread shortlist from the tracking report, then review its frames. The annotation tool verifies that the shortlist fingerprint belongs to the exact video before opening any frame:
+Use the local annotation tool to create review labels for selected recorded-video frames. Create a time-spread shortlist from the tracking report, or directly from the video if no report exists, then review its frames. The annotation tool verifies that the shortlist fingerprint belongs to the exact video before opening any frame:
 
 ```powershell
 python tools/create_review_shortlist.py reports/vd-1_dashboard_tracks_dense.json --output reports/vd-1_manual_review_shortlist.csv
@@ -132,7 +132,7 @@ python tools/annotate_video_frames.py "data/input/videos/vd-1.mp4" --shortlist-c
 
 The vd-1 shortlist samples model-candidate and zero-candidate frames across six time bins. A frame with zero model candidates is not a negative enemy label; review the actual recorded scene and mark `Y`, `N`, or `U` based on what is visible. This includes missed detections for evaluation.
 
-No `vd-1` video annotations have been verified. For an unbiased manual review, double-click `tools/start_vd1_annotation.bat`; it opens a blank gallery with no assistant suggestions. Inspect each source frame, choose `Y` (active opponent visible), `N` (none visible), or `U` (uncertain), draw a box around every visible active opponent, then save the frame. The launcher opens a separate browser window and a **VantaSight Review Gallery** handoff window with **Open gallery** and **Copy local path** controls. If you want to inspect the local assistant draft instead, use `tools/start_vd1_annotation_with_draft.bat`; its orange suggestions are unverified, and any row that uses them is not accepted as ground truth by the importer. Suggestions are never saved automatically. The `--dry-run` option checks the shortlist fingerprint and decodes every selected frame without opening a window or writing labels. If the shortlist CSV is missing but the dense tracking report exists, the gallery exporter creates it automatically; if the report is missing, it shows the command to generate it. Download the reviewed JSONL from the page, then use the importer below. To choose another numbered video, use `tools/open_review_gallery.bat`. The OpenCV annotation UI remains available through the direct command below if you prefer it.
+No `vd-1` video annotations have been verified. For an unbiased manual review, double-click `tools/start_vd1_annotation.bat`; it opens a blank gallery with no assistant suggestions. Inspect each source frame, choose `Y` (active opponent visible), `N` (none visible), or `U` (uncertain), draw a box around every visible active opponent, then save the frame. The launcher opens a separate browser window and a **VantaSight Review Gallery** handoff window with **Open gallery** and **Copy local path** controls. If you want to inspect the local assistant draft instead, use `tools/start_vd1_annotation_with_draft.bat`; its orange suggestions are unverified, and any row that uses them is not accepted as ground truth by the importer. Suggestions are never saved automatically. The `--dry-run` option checks the shortlist fingerprint and decodes every selected frame without opening a window or writing labels. If a shortlist and tracking report are both missing, the launcher creates 12 evenly spaced review frames directly from the video without detector inference. If a report exists, it selects small-candidate and zero-candidate samples from that report. Download the reviewed JSONL from the page, then use the importer below. To choose another numbered video, use `tools/open_review_gallery.bat`. The OpenCV annotation UI remains available through the direct command below if you prefer it.
 
 ```powershell
 python tools/annotate_video_frames.py "data/input/videos/vd-1.mp4" --shortlist-csv reports/vd-1_manual_review_shortlist.csv --dry-run
@@ -149,7 +149,7 @@ If the OpenCV annotation window is difficult to find, export a standalone browse
 python tools/export_review_gallery.py "data/input/videos/vd-1.mp4" --shortlist-csv reports/vd-1_manual_review_shortlist.csv --output-dir data/previews/vd-1_review_gallery
 ```
 
-On Windows, double-click `tools/open_review_gallery.bat` and choose a numbered video. The legacy `tools/start_vd1_review_gallery.bat` launcher now opens the same video picker. The launcher matches the video to its dense tracking report and shortlist, creates the shortlist if the report exists, refreshes the gallery from the current review template, and opens the local HTML page. If the dense report is missing, it shows the command needed to create it; its frame step is selected from the source FPS for about four samples per second. Review each frame and save it yourself, then choose **Download reviewed JSONL**. The zoom slider enlarges small targets for marking while stored box/point coordinates remain in source pixels. Optionally, select an opponent box and mark approximate head, chest, lower-torso, or legs centers for the body-region experiment. To validate the downloaded labels and copy them to the canonical annotation path, run:
+On Windows, double-click `tools/open_review_gallery.bat` and choose a numbered video. The legacy `tools/start_vd1_review_gallery.bat` launcher now opens the same video picker. The launcher matches the video to its shortlist, refreshes the gallery from the current template, and opens the local HTML page. It uses the dense report when available; if both report and shortlist are missing, it creates a 12-frame uniform time shortlist directly from the video without running a detector. Review each frame and save it yourself, then choose **Download reviewed JSONL**. The zoom slider enlarges small targets for marking while stored box/point coordinates remain in source pixels. Optionally, select an opponent box and mark approximate head, chest, lower-torso, or legs centers for the body-region experiment. To validate the downloaded labels and copy them to the canonical annotation path, run:
 
 ```powershell
 python tools/import_review_annotations.py "data/input/videos/vd-1.mp4" "<download-folder>/vd-1_user_verified.jsonl" --shortlist-csv reports/vd-1_manual_review_shortlist.csv
@@ -300,6 +300,14 @@ python tools/create_review_shortlist.py reports/vd-1_dashboard_tracks_dense.json
 ```
 
 The CSV records source frame indexes, timestamps, candidate counts, and why each frame was selected. A zero-candidate frame does not prove that no enemy is visible, and a small candidate does not prove an enemy was detected. Use the frame indexes only as places to inspect manually; this tool creates no labels and performs no evaluation.
+
+If no tracking report exists, prepare a detector-independent shortlist from evenly spaced time bins:
+
+```powershell
+python tools/create_uniform_review_shortlist.py "data/input/videos/vd-1.mp4" --samples 12 --output reports/vd-1_manual_review_shortlist.csv
+```
+
+This hashes the source and decodes the selected frames to record their timestamps. It does not run the detector or create labels. The Windows review-gallery launcher uses this fallback automatically when both the local shortlist and tracking report are missing. The sample locations are time-spread only; they do not promise to include every brief opponent appearance.
 
 Analyze one screenshot directly if needed:
 

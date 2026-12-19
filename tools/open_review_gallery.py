@@ -11,9 +11,6 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from vantasight.input import VideoReader
-from vantasight.input.sampling import frame_step_for_sample_rate
-
 
 def _open_gallery_window(url: str, project_root: Path) -> bool:
     """Request a separate Windows browser window, then fall back to the default handler."""
@@ -107,36 +104,27 @@ def main() -> int:
     report = project_root / "reports" / f"{stem}_dashboard_tracks_dense.json"
     shortlist = project_root / "reports" / f"{stem}_manual_review_shortlist.csv"
     shortlist_tool = project_root / "tools" / "create_review_shortlist.py"
+    uniform_shortlist_tool = project_root / "tools" / "create_uniform_review_shortlist.py"
     exporter = project_root / "tools" / "export_review_gallery.py"
     python = Path(sys.executable)
 
     if not shortlist.is_file():
-        if not report.is_file():
-            try:
-                with VideoReader(video) as reader:
-                    if reader.info is None:
-                        raise ValueError("Could not read video metadata")
-                    frame_step = frame_step_for_sample_rate(reader.info.fps)
-            except (OSError, ValueError) as exc:
-                messagebox.showerror("VantaSight video metadata failed", str(exc), parent=root)
-                root.destroy()
-                return 2
-            command = (
-                f'.venv\\Scripts\\python.exe tools\\track_video.py '
-                f'"data\\input\\videos\\{video.name}" --frame-step {frame_step} '
-                f'--preserve-source-resolution --output '
-                f'"reports\\{stem}_dashboard_tracks_dense.csv" --json-output '
-                f'"reports\\{stem}_dashboard_tracks_dense.json"'
-            )
-            messagebox.showerror(
-                "VantaSight tracking report is missing",
-                f"Generate the offline tracking report first:\n\n{command}",
-                parent=root,
-            )
-            root.destroy()
-            return 2
+        if report.is_file():
+            command = [
+                str(python), str(shortlist_tool), str(report), "--output", str(shortlist)
+            ]
+        else:
+            command = [
+                str(python),
+                str(uniform_shortlist_tool),
+                str(video),
+                "--samples",
+                "12",
+                "--output",
+                str(shortlist),
+            ]
         result = subprocess.run(
-            [str(python), str(shortlist_tool), str(report), "--output", str(shortlist)],
+            command,
             cwd=project_root,
             capture_output=True,
             text=True,
@@ -147,6 +135,13 @@ def main() -> int:
             messagebox.showerror("VantaSight shortlist failed", details, parent=root)
             root.destroy()
             return result.returncode
+        if not report.is_file():
+            messagebox.showinfo(
+                "Detector report not found",
+                "The gallery is using 12 uniformly time-spread frames. No detector was run; "
+                "these frames are not labels and need your review.",
+                parent=root,
+            )
 
     output_dir = project_root / "data" / "previews" / f"{stem}_review_gallery"
     export_command = [
