@@ -254,6 +254,14 @@ Use `--crosshair x,y` to set a different reference in source-image pixels. Pose 
 
 The frame step is in source frames. Unsampled video frames are skipped with indexed seeks while recorded frame indexes and timestamps remain tied to the original video. Use `--start-frame` and exclusive `--stop-frame` to analyze a segment. `--max-missed-updates` controls how many sampled updates an unmatched track can survive before removal (default `1`); larger values may bridge a short detector gap, but can also associate unrelated boxes and need manual review. Results go to `reports/tracks.csv` and the structured `reports/tracks.json`; use `--output` and `--json-output` to choose other paths. The JSON report includes video metadata, analysis settings, the exclusion-config filename and SHA-256, effective source-pixel exclusion boxes, per-frame detections, temporary IDs, image-plane velocity, runtime statistics, and descriptive temporary-track observation counts and observed spans. These spans cover sampled observations only and do not prove continuous presence or identity. An optional preview goes to `data/previews/`. IDs associate boxes only, can fragment when detections disappear or change shape, and do not identify players, teams, or enemies. Velocity is measured in source-image pixels per second, not game-world speed.
 
+To compare tracking settings without repeating detector inference, reassociate a saved report's boxes against the same source-video fingerprint:
+
+```powershell
+python tools/reassociate_tracking_report.py reports/vd-1_dashboard_tracks_dense.json "data/input/videos/vd-1.mp4" --max-missed-updates 3 --output reports/vd-1_tracks_missed3.json
+```
+
+This changes temporary IDs and image-plane velocities only; it does not rerun the detector or add boxes. The output records the input report hash and selected association settings. Track counts are descriptive comparisons, not identity accuracy; use manually reviewed labels to evaluate tracking quality.
+
 If `--frame-step` is omitted, the tracker chooses a step from the video's source FPS to sample about four frames per second; at 120 FPS this is 30 source frames, and at 60 FPS it is 15. Set `--frame-step` explicitly when you need a different interval. The automatic step is a sampling choice, not a guarantee that brief appearances will be captured.
 
 Velocity-predicted matching after a missed update is an experimental option and remains off by default because the current unlabeled `vd-1` comparison did not show better continuity: it added temporary tracks versus the existing IoU behavior. To compare the option on a recorded clip, add `--predict-after-missed-updates`. This changes candidate association only; it does not create detections during gaps or establish that a track is an enemy or the same player.

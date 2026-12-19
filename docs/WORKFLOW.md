@@ -1016,3 +1016,7 @@ Code review-এ দেখেছি malformed `visible_in_game_enemy` value hash 
 ### M181: inventory অনুযায়ী নির্দিষ্ট next action দেখানো
 
 Dataset audit-এর আগের `Next` নির্দেশনা annotation file উপস্থিত হলেই evaluation বলত—যদিও file-এ unreviewed row বা invalid data থাকতে পারে; আর video input একেবারেই না থাকলেও generic evaluation নির্দেশনা আসত। এখন audit issue, missing video, invalid annotation, unreviewed row ও validated-file অবস্থার জন্য আলাদা next action দেয়। বর্তমান `vd-1` inventory-তে `Review the exported video frames and import the manually reviewed JSONL.` দেখা গেছে; annotation status-এর সঙ্গে নির্দেশনাটি মেলে।
+
+### M182: saved detection থেকে tracking association পুনরায় চালানো
+
+`tools/reassociate_tracking_report.py` যোগ করেছি, যাতে একই source video ও SHA-256-এ বাঁধা পুরোনো tracking JSON-এর saved candidate box নিয়ে নতুন IoU/missed-update setting তুলনা করা যায়, detector আবার চালানো ছাড়াই। Tool frame order, timestamp, box bounds, detection count, video filename ও video hash যাচাই করে; output-এ input report-এর hash ও নতুন association setting লেখা হয়। 50-frame `vd-1` sample-এ 140টি saved candidate রেখে `max_missed_updates=3` চালালে temporary track `44→42`, one-observation track `24→22` হয়েছে—detector inference পুনরাবৃত্তি হয়নি। এটি শুধু box-association-এর বর্ণনামূলক পরিবর্তন; user-reviewed identity label ছাড়া tracking improvement বা enemy identity প্রমাণ করে না। Runtime output local ও Git-ignored।
