@@ -1000,3 +1000,7 @@ Frame 3060–3354 (25.5–27.95s) প্রতি 6 source frame-এ, অর্�
 ### M177: evaluation report-গুলোতে exclusion config provenance
 
 Threshold sweep, IoU/AP, pose-region, screenshot-presence ও single-image analysis report-এও exclusion mask প্রয়োগ হয়। CSV row-গুলোতে config filename, SHA-256 ও কার্যকর source-pixel box-এর তালিকা যোগ করেছি; image-analysis JSON-এর `settings`-এও একই metadata আছে। Report চলাকালে config বদলালে output লেখা বন্ধ হয়। Threshold sweep-এর বাস্তব run-এ ৩টি cutoff ও ১১টি exploratory frame দিয়ে metadata যাচাই করেছি। Screenshot pilot-এ আগের দুই-image ফল `TP=1, FP=1, TN=0, FN=0` পুনরায় পাওয়া গেছে; `ss-1`-এর CSV/JSON metadata-ও যাচাই হয়েছে। Video labels assistant-প্রস্তাবিত, user-verified নয়—তাই threshold/AP ফল accuracy benchmark নয়। Pose metrics চালানোর মতো manually reviewed body-point label নেই।
+
+### M178: screenshot report-এ এক config version নিশ্চিত করা
+
+একাধিক screenshot label validate করার সময় region config মাঝপথে বদলালে আগের implementation-এ আলাদা config version-এর bounds একই CSV-তে মিশে যেতে পারত। এখন validation শুরুর hash সংরক্ষণ হয়, প্রতিটি screenshot-এর effective exclusion region পড়ার পর hash মেলে কি না যাচাই হয়, এবং report লেখার আগে config পুনরায় যাচাই হয়। দুইটি user-labeled screenshot-এ evaluator runtime-এ চালিয়ে CSV-তে একই config hash ও প্রতিটি ছবির নিজস্ব exclusion box তালিকা পেয়েছি। Pilot metric আগের মতো `TP=1, FP=1, TN=0, FN=0`; মাত্র দুইটি screenshot হওয়ায় এটি সাধারণ detector accuracy নয়।

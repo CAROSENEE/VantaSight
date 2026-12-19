@@ -69,6 +69,7 @@ def main() -> int:
     labels_path = args.labels.expanduser()
     input_dir = args.input_dir.expanduser()
     regions_path = args.regions_file.expanduser()
+    initial_regions_metadata = exclusion_region_provenance(regions_path, ())
     output = args.output.expanduser()
     try:
         with labels_path.open("r", newline="", encoding="utf-8-sig") as source:
@@ -125,6 +126,10 @@ def main() -> int:
             seen_source_hashes[source_sha256] = asset_id
             exclusions = _load_excluded_regions(regions_path, image_path.name)
             regions_metadata = exclusion_region_provenance(regions_path, exclusions)
+            if regions_metadata["regions_file_sha256"] != initial_regions_metadata["regions_file_sha256"]:
+                raise ValueError(
+                    "Exclusion-region config changed while validating screenshot labels"
+                )
             validated_records.append(
                 (asset_id, visible, image_path, source_sha256, exclusions, regions_metadata)
             )
@@ -179,9 +184,7 @@ def main() -> int:
 
         verify_exclusion_region_config_unchanged(
             regions_path,
-            exclusion_region_provenance(
-                regions_path, validated_records[0][4]
-            ),
+            initial_regions_metadata,
             operation="screenshot-presence evaluation",
         )
         output.parent.mkdir(parents=True, exist_ok=True)
