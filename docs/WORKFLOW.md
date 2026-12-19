@@ -1028,3 +1028,7 @@ Reassociation output আগের report-এর detector throughput/latency 그�
 ### M184: video source-এর game metadata ও hash binding
 
 পরে অন্য FPS-এর footage যোগ হলে শুধু `vd-N.mp4` নাম দেখে game বোঝা যাবে না। `data/annotations/video_metadata.csv`-এ `vd-1.mp4`-কে user-provided Valorant sample হিসেবে লিখেছি এবং exact source SHA-256 দিয়েছি। Dataset audit এখন প্রতিটি numbered video-র game row/hash মেলায়; missing, duplicate, stale-hash বা source-less metadata issue দেখায়। README-তে ID-গুলো game জুড়ে global ধারাবাহিক রাখতে এবং নতুন video metadata row যোগ করতে workflow লিখেছি. Runtime audit-এ `vd-1 [Valorant]`, 2560×1440, 120 FPS, 59.0s ও source hash মিলেছে; verified frame annotation এখনও নেই।
+
+### M185: annotation-এর আগে shortlist frame decode preflight
+
+`tools/annotate_video_frames.py`-এর `--dry-run` দিয়ে বর্তমান `vd-1_manual_review_shortlist.csv` যাচাই করেছি। ১২টি frame-ই source video থেকে decode হয়েছে: 540, 1080, 1650, 1800, 3030, 3210, 3840, 4650, 4890, 4980, 6090। Source ভিডিও 2560×1440, 120 FPS; dry-run কোনো window খোলেনি এবং কোনো label লেখেনি। `tools/start_vd1_annotation.bat` সরাসরি `vd-1`-এর browser review gallery খোলে; `tools/start_vd1_review_gallery.bat` numbered video picker খোলে। Annotation ও detector evaluation এখনও user-এর frame review এবং JSONL import-এর অপেক্ষায়।
