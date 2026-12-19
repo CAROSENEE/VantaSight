@@ -1008,3 +1008,7 @@ Threshold sweep, IoU/AP, pose-region, screenshot-presence ও single-image analy
 ### M179: numbered dataset ও annotation readiness audit
 
 `tools/audit_dataset.py` যোগ করেছি, যাতে নতুন `vd-N`/`ss-N` file এলে কোন source আছে, sequence gap আছে কি না, screenshot label-এর SHA-256 মেলে কি না, video metadata কী এবং canonical annotation/gallery কোন অবস্থায় আছে—একটি read-only command-এ দেখা যায়। `--json` machine-readable inventory দেয়। বর্তমান repo-তে runtime output: 1 video (`vd-1`, 2560×1440, 120 FPS, 59.0s), 2 screenshot, 12-frame gallery যার source hash মেলে, `ss-1`/`ss-2` presence fingerprint valid, কিন্তু `vd-1_user_verified.jsonl` নেই। Command কোনো label/media পরিবর্তন করে না; video annotation থাকলেও importer-এর shortlist/frame-fingerprint validation প্রয়োজন।
+
+### M180: dataset audit-এ invalid ও orphan screenshot label ধরা
+
+Code review-এ দেখেছি malformed `visible_in_game_enemy` value hash মিলে গেলেও আগের audit-এ label-টি user-labeled হিসেবে দেখাতে পারত; আর source image মুছে গেলেও তার CSV row আলাদা করে ধরা পড়ত না। এখন presence value true/false boolean form-এ validate হয়, source file না-মেলা screenshot label-কে issue হিসেবে দেখায়, এবং malformed CSV read failure-ও structured issue হয়। Canonical dataset audit আবার চালালে `ss-1=true`, `ss-2=false`, matching hashes, sequence gap/label issue নেই এবং `vd-1` manual labels missing—expected status-ই পাওয়া গেছে।

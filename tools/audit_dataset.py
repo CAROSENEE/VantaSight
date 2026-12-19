@@ -98,9 +98,12 @@ def build_inventory(root: Path) -> dict[str, Any]:
 
     videos, duplicate_videos = _indexed_files(videos_dir, _VIDEO_PATTERN)
     screenshots, duplicate_screenshots = _indexed_files(screenshots_dir, _SCREENSHOT_PATTERN)
-    screenshot_labels, label_issues = _read_screenshot_labels(
-        annotations_dir / "screenshot_presence.csv"
-    )
+    try:
+        screenshot_labels, label_issues = _read_screenshot_labels(
+            annotations_dir / "screenshot_presence.csv"
+        )
+    except (OSError, csv.Error) as exc:
+        screenshot_labels, label_issues = {}, [f"could not read screenshot labels: {exc}"]
     video_rows: list[dict[str, Any]] = []
     screenshot_rows: list[dict[str, Any]] = []
     issues = [*duplicate_videos, *duplicate_screenshots, *label_issues]
@@ -165,12 +168,22 @@ def build_inventory(root: Path) -> dict[str, Any]:
             row["presence_label"] = "missing"
         elif (label.get("user_labeled") or "").strip().lower() not in {"true", "1", "yes"}:
             row["presence_label"] = "not user-labeled"
+        elif (label.get("visible_in_game_enemy") or "").strip().lower() not in {
+            "true", "1", "yes", "false", "0", "no"
+        }:
+            row["presence_label"] = "invalid presence value"
+            issues.append(f"{path.name} screenshot label has an invalid visible_in_game_enemy value")
         elif (label.get("source_sha256") or "").strip().lower() != row["sha256"]:
             row["presence_label"] = "hash mismatch"
             issues.append(f"{path.name} screenshot label fingerprint does not match current file bytes")
         else:
-            row["presence_label"] = f"user-labeled: {label.get('visible_in_game_enemy', 'unknown')}"
+            visible = (label.get("visible_in_game_enemy") or "").strip().lower() in {"true", "1", "yes"}
+            row["presence_label"] = f"user-labeled: {str(visible).lower()}"
         screenshot_rows.append(row)
+
+    known_screenshot_ids = {row["id"] for row in screenshot_rows}
+    for label_id in sorted(set(screenshot_labels) - known_screenshot_ids):
+        issues.append(f"screenshot label {label_id} has no matching numbered source image")
 
     for name, ids in (("video", set(videos)), ("screenshot", set(screenshots))):
         gaps = _sequence_gaps(ids)
@@ -183,9 +196,9 @@ def build_inventory(root: Path) -> dict[str, Any]:
         "screenshots": screenshot_rows,
         "issues": issues,
         "next_step": (
-            "Review the exported video frames, import the manually reviewed JSONL, then run video evaluation."
+            "Review the exported video frames and import the manually reviewed JSONL."
             if any(row["annotations"]["state"] == "missing" for row in video_rows)
-            else "Run the evaluator against the canonical annotations and inspect any reported issues."
+            else "Validate/import canonical annotations against the shortlist and source-frame fingerprints, then run video evaluation."
         ),
     }
 
