@@ -77,13 +77,32 @@ def load_tracking_report(path: Path) -> dict[str, Any]:
     for field in ("sampled_frames", "candidate_detections"):
         if type(summary.get(field)) is not int or summary[field] < 0:
             raise ValueError(f"Summary {field} must be a nonnegative integer")
-    for field in (
-        "sampled_frames_per_second",
-        "detector_latency_mean_ms",
-        "detector_latency_p95_ms",
-    ):
+    for field in ("sampled_frames_per_second",):
         if not _finite_number(summary.get(field)) or summary[field] < 0:
             raise ValueError(f"Summary {field} must be a finite nonnegative number")
+    reassociation_report = report.get("analysis_type") == "offline_saved_detection_reassociation"
+    reassociation = report.get("reassociation")
+    if reassociation_report:
+        if not isinstance(reassociation, dict) or reassociation.get("inference_repeated") is not False:
+            raise ValueError("Saved-detection reassociation reports must record inference_repeated=false")
+        if not isinstance(reassociation.get("source_detector_summary"), dict):
+            raise ValueError("Reassociation report must preserve its source detector summary")
+        elapsed = reassociation.get("reassociation_elapsed_seconds")
+        if not _finite_number(elapsed) or elapsed < 0:
+            raise ValueError("Reassociation elapsed time must be finite and nonnegative")
+    elif reassociation is not None:
+        raise ValueError("Only saved-detection reassociation reports may contain reassociation metadata")
+    for field in ("detector_latency_mean_ms", "detector_latency_p95_ms"):
+        value = summary.get(field)
+        if reassociation_report and value is None:
+            continue
+        if not _finite_number(value) or value < 0:
+            expectation = (
+                "null for a saved-detection reassociation report"
+                if reassociation_report
+                else "finite and nonnegative"
+            )
+            raise ValueError(f"Summary {field} must be {expectation}")
     for field in ("pose_latency_mean_ms", "pose_latency_p95_ms"):
         value = summary.get(field)
         if value is not None and (not _finite_number(value) or value < 0):

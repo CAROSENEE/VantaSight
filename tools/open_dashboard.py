@@ -147,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
 
     summary = report["summary"]
     source = report["source"]
+    is_reassociation = report.get("analysis_type") == "offline_saved_detection_reassociation"
     alignment_summaries = summarize_alignment_errors(report)
     source_rate = "Screenshot" if source_is_image else f"{source.get('fps', 0):.2f} FPS"
     sampling_summary = ""
@@ -165,20 +166,38 @@ def main(argv: list[str] | None = None) -> int:
         sampling_summary = f"  |  Sampling: every {frame_step} frames (~{frame_step / source_fps:.3f}s)"
     header = ttk.Frame(root, padding=10)
     header.pack(fill="x")
-    ttk.Label(header, text="VantaSight — Offline Analysis", font=("Segoe UI", 16, "bold")).pack(anchor="w")
+    report_title = "VantaSight — Saved Detection Reassociation" if is_reassociation else "VantaSight — Offline Analysis"
+    ttk.Label(header, text=report_title, font=("Segoe UI", 16, "bold")).pack(anchor="w")
     summary_lines = [
         f"Source: {source.get('file_name')}  |  {source.get('width')}×{source.get('height')}  |  "
         f"{source_rate}{sampling_summary}  |  Sampled frames: {summary.get('sampled_frames', 0)}",
-        f"Person candidates: {summary.get('candidate_detections', 0)}  |  "
-        f"Throughput: {summary.get('sampled_frames_per_second', 0):.2f} sampled frames/s  |  "
-        f"Mean detector latency: {summary.get('detector_latency_mean_ms', 0):.1f} ms",
     ]
-    if summary.get("analysis_paused_seconds", 0) > 0:
+    if is_reassociation:
+        summary_lines.append(
+            f"Saved candidates: {summary.get('candidate_detections', 0)}  |  "
+            f"Reassociation processing: {summary.get('sampled_frames_per_second', 0):.2f} frames/s  |  "
+            "Detector inference was not repeated"
+        )
+        report_settings = report.get("settings")
+        if not isinstance(report_settings, dict):
+            report_settings = {}
+        summary_lines.append(
+            f"Association settings: IoU ≥ {report_settings.get('iou_threshold', 0):.2f}  |  "
+            f"Max missed updates: {report_settings.get('max_missed_updates', 0)}  |  "
+            f"Velocity prediction: {'on' if report_settings.get('predict_after_missed_updates') else 'off'}"
+        )
+    else:
+        summary_lines.append(
+            f"Person candidates: {summary.get('candidate_detections', 0)}  |  "
+            f"Throughput: {summary.get('sampled_frames_per_second', 0):.2f} sampled frames/s  |  "
+            f"Mean detector latency: {summary.get('detector_latency_mean_ms', 0):.1f} ms"
+        )
+    if not is_reassociation and summary.get("analysis_paused_seconds", 0) > 0:
         summary_lines[-1] += f"  |  User-paused: {summary['analysis_paused_seconds']:.1f}s (excluded from throughput)"
     confidence_summary = summary.get("detector_confidence")
     if confidence_summary and confidence_summary.get("count", 0):
         summary_lines.append(
-            f"Candidate confidence median/p95: "
+            f"{'Input detector confidence' if is_reassociation else 'Candidate confidence'} median/p95: "
             f"{confidence_summary['median']:.3f}/{confidence_summary['p95']:.3f}"
         )
     region_values = [

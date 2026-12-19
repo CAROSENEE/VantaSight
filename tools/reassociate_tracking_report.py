@@ -6,6 +6,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import time
 from typing import Any
 
 from vantasight.analytics import summarize_temporary_tracks, write_tracking_report
@@ -26,8 +27,9 @@ def reassociate(
     if report.get("analysis_type") != "offline_sampled_person_candidate_tracking":
         raise ValueError("Input JSON is not a VantaSight sampled tracking report")
     source = report.get("source")
+    source_summary = report.get("summary")
     frames = report.get("frames")
-    if not isinstance(source, dict) or not isinstance(frames, list):
+    if not isinstance(source, dict) or not isinstance(source_summary, dict) or not isinstance(frames, list):
         raise ValueError("Tracking report must contain source metadata and a frames list")
     width, height = source.get("width"), source.get("height")
     if type(width) is not int or type(height) is not int or width < 1 or height < 1:
@@ -99,6 +101,7 @@ def reassociate(
         previous_timestamp = float(timestamp)
 
     result = json.loads(json.dumps(report))
+    result["analysis_type"] = "offline_saved_detection_reassociation"
     result["frames"] = updated_frames
     result["settings"]["iou_threshold"] = iou_threshold
     result["settings"]["max_missed_updates"] = max_missed_updates
@@ -107,6 +110,18 @@ def reassociate(
     result["reassociation"] = {
         "inference_repeated": False,
         "description": "Track IDs and image-plane velocities were recalculated from saved detections.",
+        "source_detector_summary": {
+            key: source_summary.get(key)
+            for key in (
+                "analysis_elapsed_seconds",
+                "analysis_paused_seconds",
+                "sampled_frames_per_second",
+                "detector_latency_mean_ms",
+                "detector_latency_p95_ms",
+                "detector_confidence",
+            )
+            if key in source_summary
+        },
         "limitation": (
             "Track summaries describe candidate-box association only; without manually reviewed "
             "identity labels, they do not establish enemy identity or improved tracking accuracy."
@@ -152,12 +167,24 @@ def main() -> int:
             raise ValueError("Source video name does not match the tracking report")
         if source.get("source_sha256") != video_hash:
             raise ValueError("Source video fingerprint does not match the tracking report")
+        started_at = time.perf_counter()
         result = reassociate(
             report,
             iou_threshold=args.iou_threshold,
             max_missed_updates=args.max_missed_updates,
             predict_after_missed_updates=args.predict_after_missed_updates,
         )
+        reassociation_elapsed = time.perf_counter() - started_at
+        result["summary"]["analysis_elapsed_seconds"] = reassociation_elapsed
+        result["summary"]["analysis_paused_seconds"] = 0.0
+        result["summary"]["sampled_frames_per_second"] = (
+            len(result["frames"]) / reassociation_elapsed if reassociation_elapsed > 0 else 0.0
+        )
+        result["summary"]["detector_latency_mean_ms"] = None
+        result["summary"]["detector_latency_p95_ms"] = None
+        result["summary"]["pose_latency_mean_ms"] = None
+        result["summary"]["pose_latency_p95_ms"] = None
+        result["reassociation"]["reassociation_elapsed_seconds"] = reassociation_elapsed
         result["reassociation"].update(
             {
                 "input_report_file": report_path.name,

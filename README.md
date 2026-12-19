@@ -260,7 +260,7 @@ To compare tracking settings without repeating detector inference, reassociate a
 python tools/reassociate_tracking_report.py reports/vd-1_dashboard_tracks_dense.json "data/input/videos/vd-1.mp4" --max-missed-updates 3 --output reports/vd-1_tracks_missed3.json
 ```
 
-This changes temporary IDs and image-plane velocities only; it does not rerun the detector or add boxes. The output records the input report hash and selected association settings. Track counts are descriptive comparisons, not identity accuracy; use manually reviewed labels to evaluate tracking quality.
+This changes temporary IDs and image-plane velocities only; it does not rerun the detector or add boxes. The output records the input report hash and selected association settings. The dashboard identifies this report type and shows reassociation processing separately from detector inference; original detector timing stays attached to the input report provenance. Track counts are descriptive comparisons, not identity accuracy; use manually reviewed labels to evaluate tracking quality.
 
 If `--frame-step` is omitted, the tracker chooses a step from the video's source FPS to sample about four frames per second; at 120 FPS this is 30 source frames, and at 60 FPS it is 15. Set `--frame-step` explicitly when you need a different interval. The automatic step is a sampling choice, not a guarantee that brief appearances will be captured.
 
