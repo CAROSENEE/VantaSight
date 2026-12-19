@@ -190,16 +190,31 @@ def build_inventory(root: Path) -> dict[str, Any]:
         if gaps:
             issues.append(f"{name} ID sequence has gaps: {', '.join(map(str, gaps))}")
 
+    if issues:
+        next_step = "Resolve the listed dataset issues, then rerun the audit."
+    elif not video_rows:
+        next_step = "Add a numbered recorded gameplay video such as vd-1.mp4, then rerun the audit."
+    elif any(row["annotations"]["state"] == "invalid" for row in video_rows):
+        next_step = "Repair the invalid video annotation file before evaluation."
+    elif any(row["annotations"]["state"] == "missing" for row in video_rows):
+        next_step = "Review the exported video frames and import the manually reviewed JSONL."
+    elif any(
+        row["annotations"]["state"] == "present" and row["annotations"]["unreviewed"]
+        for row in video_rows
+    ):
+        next_step = "Complete manual review of every video annotation row before evaluation."
+    else:
+        next_step = (
+            "Validate/import canonical annotations against the shortlist and source-frame "
+            "fingerprints, then run video evaluation."
+        )
+
     return {
         "root": str(root.resolve()),
         "videos": video_rows,
         "screenshots": screenshot_rows,
         "issues": issues,
-        "next_step": (
-            "Review the exported video frames and import the manually reviewed JSONL."
-            if any(row["annotations"]["state"] == "missing" for row in video_rows)
-            else "Validate/import canonical annotations against the shortlist and source-frame fingerprints, then run video evaluation."
-        ),
+        "next_step": next_step,
     }
 
 
