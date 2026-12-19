@@ -1032,3 +1032,7 @@ Reassociation output আগের report-এর detector throughput/latency 그�
 ### M185: annotation-এর আগে shortlist frame decode preflight
 
 `tools/annotate_video_frames.py`-এর `--dry-run` দিয়ে বর্তমান `vd-1_manual_review_shortlist.csv` যাচাই করেছি। ১২টি frame-ই source video থেকে decode হয়েছে: 540, 1080, 1650, 1800, 3030, 3210, 3840, 4650, 4890, 4980, 6090। Source ভিডিও 2560×1440, 120 FPS; dry-run কোনো window খোলেনি এবং কোনো label লেখেনি। `tools/start_vd1_annotation.bat` সরাসরি `vd-1`-এর browser review gallery খোলে; `tools/start_vd1_review_gallery.bat` numbered video picker খোলে। Annotation ও detector evaluation এখনও user-এর frame review এবং JSONL import-এর অপেক্ষায়।
+
+### M186: screenshot pilot-এ inference resolution sensitivity
+
+একই user-labeled `ss-1`/`ss-2`, confidence threshold `0.25`, exclusion-region config ও CUDA device দিয়ে দুইটি evaluator run করেছি। Default TorchVision resize-এ `TP=1, FP=1, TN=0, FN=0`; original 1917×1073/1070 input resolution রাখলে `TP=0, FP=1, TN=0, FN=1`। Source-resolution run-এ positive `ss-1`-এ candidate ছিল না; negative `ss-2`-এ এক candidate-এর confidence `0.364982`। Default run-এ দুইটিতেই candidate এসেছে। ফলে এই দুই screenshot-এ preprocessing বদলালে prediction বদলায়; sample খুব ছোট বলে কোনো resolution, threshold, calibration বা gameplay performance সুপারিশ করা যায় না। দুই output local `reports/` folder-এ, Git-ignored।
