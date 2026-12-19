@@ -237,6 +237,7 @@ data/annotations/*
 !data/annotations/.gitkeep
 !data/annotations/screenshot_presence.csv
 !data/annotations/source_regions.json
+!data/annotations/video_metadata.csv
 data/samples/*
 !data/samples/.gitkeep
 reports/*

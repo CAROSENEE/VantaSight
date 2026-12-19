@@ -79,6 +79,7 @@ The command reports image dimensions or video dimensions, FPS, duration, and fra
 - Put recorded videos in `data/input/videos/`.
 - Keep the IDs you assign in the filenames: `vd-1.mp4`, `vd-2.mp4`, `ss-1.png`, `ss-2.jpg`, and so on. Video IDs (`vd-N`) and screenshot IDs (`ss-N`) each have their own sequence. Preview filenames retain the video ID, for example `vd-1_frame_000120.png`.
 - Other files in these input folders are ignored by Git. Numbered source screenshots (`ss-N.png`, `.jpg`, `.jpeg`, `.bmp`, or `.webp`) and videos (`vd-N.mp4`) are eligible for normal Git commits; MP4 files use Git LFS. Check `git status --short` and stage only media you intend to publish. Generated previews remain ignored by default.
+- Register each video in `data/annotations/video_metadata.csv` with its exact filename, game name, source SHA-256, and a short note. Keep the ID sequence global across games (for example, `vd-1.mp4` then `vd-2.mp4`) so a future FPS sample can be traced without reusing an existing ID. `tools/audit_dataset.py` checks each metadata row against the source file hash.
 
 ## Audit the local dataset
 

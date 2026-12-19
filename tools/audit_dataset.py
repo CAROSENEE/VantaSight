@@ -71,6 +71,30 @@ def _read_screenshot_labels(path: Path) -> tuple[dict[str, dict[str, str]], list
     return labels, issues
 
 
+def _read_video_metadata(path: Path) -> tuple[dict[str, dict[str, str]], list[str]]:
+    metadata: dict[str, dict[str, str]] = {}
+    issues: list[str] = []
+    if not path.is_file():
+        return metadata, [f"video metadata file missing: {path}"]
+    with path.open("r", newline="", encoding="utf-8-sig") as source:
+        reader = csv.DictReader(source)
+        required = {"video", "game", "source_sha256"}
+        if reader.fieldnames is None or not required.issubset(reader.fieldnames):
+            return metadata, [f"video metadata file lacks columns: {', '.join(sorted(required))}"]
+        for line_number, row in enumerate(reader, start=2):
+            video_name = (row.get("video") or "").strip()
+            game = (row.get("game") or "").strip()
+            if not video_name:
+                issues.append(f"video metadata row {line_number} has no video filename")
+            elif video_name in metadata:
+                issues.append(f"duplicate video metadata for {video_name}")
+            elif not game:
+                issues.append(f"video metadata row {line_number} has no game name")
+            else:
+                metadata[video_name] = row
+    return metadata, issues
+
+
 def _video_annotation_status(path: Path, video_name: str) -> dict[str, Any]:
     if not path.is_file():
         return {"state": "missing", "rows": 0, "manually_reviewed": 0, "unreviewed": 0}
@@ -104,9 +128,15 @@ def build_inventory(root: Path) -> dict[str, Any]:
         )
     except (OSError, csv.Error) as exc:
         screenshot_labels, label_issues = {}, [f"could not read screenshot labels: {exc}"]
+    try:
+        video_metadata, video_metadata_issues = _read_video_metadata(
+            annotations_dir / "video_metadata.csv"
+        )
+    except (OSError, csv.Error) as exc:
+        video_metadata, video_metadata_issues = {}, [f"could not read video metadata: {exc}"]
     video_rows: list[dict[str, Any]] = []
     screenshot_rows: list[dict[str, Any]] = []
-    issues = [*duplicate_videos, *duplicate_screenshots, *label_issues]
+    issues = [*duplicate_videos, *duplicate_screenshots, *label_issues, *video_metadata_issues]
 
     for asset_id, path in sorted(videos.items()):
         row: dict[str, Any] = {
@@ -115,6 +145,15 @@ def build_inventory(root: Path) -> dict[str, Any]:
             "bytes": path.stat().st_size,
             "sha256": _sha256(path),
         }
+        metadata = video_metadata.get(path.name)
+        if metadata is None:
+            row["game"] = None
+            issues.append(f"{path.name} has no game metadata row")
+        elif (metadata.get("source_sha256") or "").strip().lower() != row["sha256"]:
+            row["game"] = metadata.get("game")
+            issues.append(f"{path.name} video metadata fingerprint does not match current file bytes")
+        else:
+            row["game"] = metadata["game"].strip()
         try:
             with VideoReader(path) as reader:
                 info = reader.info
@@ -148,6 +187,10 @@ def build_inventory(root: Path) -> dict[str, Any]:
         else:
             row["gallery"] = None
         video_rows.append(row)
+
+    known_videos = {row["file"] for row in video_rows}
+    for metadata_video in sorted(set(video_metadata) - known_videos):
+        issues.append(f"video metadata {metadata_video} has no matching numbered source video")
 
     for asset_id, path in sorted(screenshots.items()):
         row = {
@@ -256,7 +299,10 @@ def main() -> int:
             if gallery and "exported_frames" in gallery
             else "gallery not exported"
         )
-        print(f"  {row['id']} {dims}, {row.get('fps', '?')} FPS, {duration_text}: {label_text}; {gallery_text}")
+        print(
+            f"  {row['id']} [{row.get('game') or 'game unknown'}] {dims}, "
+            f"{row.get('fps', '?')} FPS, {duration_text}: {label_text}; {gallery_text}"
+        )
     for row in inventory["screenshots"]:
         print(
             f"  {row['id']} {row.get('width', '?')}x{row.get('height', '?')}: "
