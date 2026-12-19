@@ -1044,3 +1044,7 @@ Reassociation output আগের report-এর detector throughput/latency 그�
 ### M188: detector report ছাড়াই video review shortlist তৈরি
 
 আগে blank gallery চালু করতে local tracking JSON বা আগেই বানানো shortlist লাগত; fresh clone-এ `reports/` ফাঁকা থাকলে user annotation শুরু করতে পারতেন না। `tools/create_uniform_review_shortlist.py` এখন exact video SHA-256 বাঁধা ১২টি uniform time-bin frame index ও decoded timestamp লেখে—কোনো detector inference বা label ছাড়াই। Browser gallery launcher report/shortlist দুটোই না পেলে এই fallback চালায়; report থাকলে আগের candidate ও zero-candidate selection-ই থাকে। `vd-1` দিয়ে runtime-এ 12-row CSV ও gallery export করেছি; manifest-এ source hash মিলে, ১২টি frame আছে, `labels_saved=false`। এটি fresh-clone dependency-কে সরায়, তবে uniform sample অল্পস্থায়ী opponent appearance ধরবেই এমন নিশ্চয়তা দেয় না। GUI launcher visual check ও user annotation এখনও বাকি।
+
+### M189: ভিডিওর streamer webcam exclusion mask visual check
+
+Uniform review sample-এর original-resolution frame 295 (2.458s) ও 885 (7.375s)-এ configured `stream webcam` box `[0,620,530,960]` red overlay-সহ render করেছি। দুই frame-এই box streamer inset ঢাকে; frame 295-এ gameplay character box-এর বাইরে থাকে। তাই এই sample-এ static mask-এর অবস্থান user-এর “streamer enemy ঢাকে না” নির্দেশনার সঙ্গে মেলে। এটি দুই-frame geometry check; পুরো clip-এ overlay একই আছে, mask ছাড়া detector webcam-কে বাদ দেয়, বা opponent detection ঠিক—এগুলোর প্রমাণ নয়। Preview local `data/previews/`-এ, Git-ignored। Video annotation এখনও user review-এর অপেক্ষায়।
